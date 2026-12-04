@@ -17,6 +17,8 @@
     "BetterCubicChunksLocateFix",
     "BetterCubicChunksSkyLightFallbackFix",
     "BetterCubicChunksSurfaceBiomeFix",
+    "MinecraftServerSpliceRegistryFix",
+    "NoiseBasedChunkGeneratorSpliceFix",
     "UnclaimedChunkRegenCubicFix",
     "BielGGBrokenScriptRecursionFix",
     "BloodMagicNullCapabilityFix",

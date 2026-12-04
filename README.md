@@ -44,16 +44,24 @@ scheduler. Mods that replace the same scheduler need a few guards:
   `-Dmysticmonstrosityfixes.keepC2MEChunkSystem=true` to opt out.
 - **Chunk Sending** clamps player column sending to 15 columns per tick. Cubic dimensions need
   columns before their cubes can be sent, so the cubic path uses a 64-column budget.
+- **ModernFix**'s `mixin.perf.worldgen_allocation`, `mixin.perf.climate_column_cache` and
+  `mixin.perf.optimize_surface_rules` groups assume a vanilla column is generated once and then
+  decorated. BCC creates a noise chunk per cube and reuses column density functions across the
+  full vertical range, which turns those caches into a multi-second cost per cube. The groups are
+  disabled while BCC is installed; opt out with
+  `-Dmysticmonstrosityfixes.keepModernFixWorldgenAllocation=true`.
 - **Unclaimed Chunks Regenerator** deletes vanilla column data but cannot delete BCC's separate
   cube storage. Its queue processor now skips cubic dimensions, so it cannot leave a freshly
   generated column sitting on top of stale cubes.
-- **Terralith, TerraFusion and similar terrain replacers** patch the vanilla `minecraft:overworld`
-  noise settings or surface rules. The Cubic preset ships its own `bettercubicchunks:cubic_overworld`
-  settings, so their custom terrain shape and surface rules do not carry over even though their
-  biomes can appear through the overworld biome preset. Use `bettercubicchunks:cubic_default` if
-  you want vanilla-shaped terrain, or remove those terrain replacers for a layered Cubic world.
-  TerraBlender biome mods (Biomes O' Plenty, Oh The Biomes We've Gone, Mystic's Biomes,
-  Bibliobiomes) are the supported path and fill the surface layer.
+- **Terralith, TerraFusion and similar terrain replacers** patch the vanilla
+  `minecraft:overworld` noise settings or surface rules. The Cubic preset ships its own
+  `bettercubicchunks:cubic_overworld` settings, so without help their biomes appear through the
+  overworld biome preset but their terrain shape and biome surface rules do not reach the cubic
+  generator. The mod splices the active overworld router and surface rule into the normal surface
+  band (`minecraft:overworld` minY+5..maxY, normally -59..320); BCC keeps the cavern, underdeep and
+  sky bands. This gives Terralith/TerraFusion their surface terrain while preserving the Cubic
+  preset's sky islands. Opt out with
+  `-Dmysticmonstrosityfixes.keepCubicOverworldNoise=true`.
 - **Smoothchunk, Chunk Sending, FTB Chunks and ModernFix** do not need to be removed; they only
   touch column lifetime, packet batching or client rendering. BCC's own cube storage is separate.
 
