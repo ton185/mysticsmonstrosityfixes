@@ -30,11 +30,8 @@ public abstract class SpriteInfoScreenMipExportFix {
         }
     }
 
-    public void removed() {
-        AtlasMipLevels.onScreenClosed(this);
-    }
-
-    public void m_7861_() {
+    @Inject(method = "removed", at = @At("HEAD"))
+    private void mmf$onScreenClosed(CallbackInfo ci) {
         AtlasMipLevels.onScreenClosed(this);
     }
 }

@@ -1,7 +1,7 @@
 package com.name.mysticmonstrosityfixes.model;
 
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 
 import java.util.AbstractSet;
 import java.util.Collection;
@@ -13,10 +13,11 @@ public final class BakeEventModelView {
     private BakeEventModelView() {
     }
 
-    public static Set<ResourceLocation> keySet(Map<ResourceLocation, BakedModel> registry, Set<ResourceLocation> locations) {
+    public static Set<ModelResourceLocation> keySet(Map<ModelResourceLocation, BakedModel> registry,
+                                                    Set<ModelResourceLocation> locations) {
         return new AbstractSet<>() {
             @Override
-            public Iterator<ResourceLocation> iterator() {
+            public Iterator<ModelResourceLocation> iterator() {
                 return locations.iterator();
             }
 
@@ -37,13 +38,13 @@ public final class BakeEventModelView {
         };
     }
 
-    public static Set<Map.Entry<ResourceLocation, BakedModel>> entrySet(
-            Map<ResourceLocation, BakedModel> registry, Set<ResourceLocation> locations
+    public static Set<Map.Entry<ModelResourceLocation, BakedModel>> entrySet(
+            Map<ModelResourceLocation, BakedModel> registry, Set<ModelResourceLocation> locations
     ) {
         return new AbstractSet<>() {
             @Override
-            public Iterator<Map.Entry<ResourceLocation, BakedModel>> iterator() {
-                Iterator<ResourceLocation> iterator = locations.iterator();
+            public Iterator<Map.Entry<ModelResourceLocation, BakedModel>> iterator() {
+                Iterator<ModelResourceLocation> iterator = locations.iterator();
                 return new Iterator<>() {
                     @Override
                     public boolean hasNext() {
@@ -51,7 +52,7 @@ public final class BakeEventModelView {
                     }
 
                     @Override
-                    public Map.Entry<ResourceLocation, BakedModel> next() {
+                    public Map.Entry<ModelResourceLocation, BakedModel> next() {
                         return new ViewEntry(registry, iterator.next());
                     }
                 };
@@ -79,17 +80,17 @@ public final class BakeEventModelView {
         };
     }
 
-    private static final class ViewEntry implements Map.Entry<ResourceLocation, BakedModel> {
-        private final Map<ResourceLocation, BakedModel> registry;
-        private final ResourceLocation location;
+    private static final class ViewEntry implements Map.Entry<ModelResourceLocation, BakedModel> {
+        private final Map<ModelResourceLocation, BakedModel> registry;
+        private final ModelResourceLocation location;
 
-        private ViewEntry(Map<ResourceLocation, BakedModel> registry, ResourceLocation location) {
+        private ViewEntry(Map<ModelResourceLocation, BakedModel> registry, ModelResourceLocation location) {
             this.registry = registry;
             this.location = location;
         }
 
         @Override
-        public ResourceLocation getKey() {
+        public ModelResourceLocation getKey() {
             return this.location;
         }
 

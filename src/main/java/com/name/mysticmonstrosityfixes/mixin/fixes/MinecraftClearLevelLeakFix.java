@@ -41,7 +41,7 @@ public abstract class MinecraftClearLevelLeakFix {
     @Unique
     private static WeakReference<ClientPacketListener> mmf$closingConnection;
 
-    @Inject(method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"))
+    @Inject(method = "clearClientLevel(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"))
     private void mmf$captureClosingPlayer(CallbackInfo ci) {
 
         final Minecraft minecraft = (Minecraft) (Object) this;
@@ -49,7 +49,7 @@ public abstract class MinecraftClearLevelLeakFix {
         mmf$closingConnection = new WeakReference<>(minecraft.getConnection());
     }
 
-    @Inject(method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("RETURN"))
+    @Inject(method = "clearClientLevel(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("RETURN"))
     private void mmf$clearStaticSessionCaches(CallbackInfo ci) {
 
         final ClientPacketListener closingConnection = mmf$closingConnection == null ? null : mmf$closingConnection.get();

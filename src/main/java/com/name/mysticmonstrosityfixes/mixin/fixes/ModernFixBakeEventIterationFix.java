@@ -2,9 +2,8 @@ package com.name.mysticmonstrosityfixes.mixin.fixes;
 
 import com.name.mysticmonstrosityfixes.model.BakeEventModelView;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
-import org.embeddedt.modernfix.dynamicresources.DynamicBakedModelProvider;
-import org.embeddedt.modernfix.forge.dynresources.ModelBakeEventHelper;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import org.embeddedt.modernfix.neoforge.dynresources.ModelBakeEventHelper;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,25 +22,25 @@ import java.util.function.BiFunction;
 public abstract class ModernFixBakeEventIterationFix {
     @Shadow
     @Final
-    private Set<ResourceLocation> ourModelLocations;
+    private Set<ModelResourceLocation> ourModelLocations;
 
     @Shadow
     @Final
     private String modId;
 
     @Shadow
-    protected abstract Map<ResourceLocation, BakedModel> delegate();
+    protected abstract Map<ModelResourceLocation, BakedModel> delegate();
 
     @Inject(method = "entrySet", at = @At("RETURN"), cancellable = true, remap = false)
     private void mysticmonstrosityfixes$restrictEntrySet(
-            CallbackInfoReturnable<Set<Map.Entry<ResourceLocation, BakedModel>>> callback
+            CallbackInfoReturnable<Set<Map.Entry<ModelResourceLocation, BakedModel>>> callback
     ) {
         callback.setReturnValue(BakeEventModelView.entrySet(this.mysticmonstrosityfixes$registry(), this.mysticmonstrosityfixes$visibleLocations()));
     }
 
     @Inject(method = "keySet", at = @At("RETURN"), cancellable = true, remap = false)
     private void mysticmonstrosityfixes$restrictKeySet(
-            CallbackInfoReturnable<Set<ResourceLocation>> callback
+            CallbackInfoReturnable<Set<ModelResourceLocation>> callback
     ) {
         callback.setReturnValue(Collections.unmodifiableSet(
                 BakeEventModelView.keySet(this.mysticmonstrosityfixes$registry(), this.mysticmonstrosityfixes$visibleLocations())
@@ -50,11 +49,11 @@ public abstract class ModernFixBakeEventIterationFix {
 
     @Inject(method = "replaceAll", at = @At("HEAD"), cancellable = true, remap = false)
     private void mysticmonstrosityfixes$restrictReplaceAll(
-            BiFunction<? super ResourceLocation, ? super BakedModel, ? extends BakedModel> function,
+            BiFunction<? super ModelResourceLocation, ? super BakedModel, ? extends BakedModel> function,
             CallbackInfo callback
     ) {
-        Map<ResourceLocation, BakedModel> registry = this.mysticmonstrosityfixes$registry();
-        for (ResourceLocation location : this.mysticmonstrosityfixes$visibleLocations()) {
+        Map<ModelResourceLocation, BakedModel> registry = this.mysticmonstrosityfixes$registry();
+        for (ModelResourceLocation location : this.mysticmonstrosityfixes$visibleLocations()) {
             boolean needsReplacement;
             try {
                 needsReplacement = function.apply(location, null) != null;
@@ -73,29 +72,18 @@ public abstract class ModernFixBakeEventIterationFix {
         callback.cancel();
     }
 
-    private Set<ResourceLocation> mysticmonstrosityfixes$visibleLocations() {
-        Set<ResourceLocation> visible = new LinkedHashSet<>();
-        for (ResourceLocation location : this.ourModelLocations) {
-            if (this.modId.equals(location.getNamespace())) {
+    private Set<ModelResourceLocation> mysticmonstrosityfixes$visibleLocations() {
+        Set<ModelResourceLocation> visible = new LinkedHashSet<>();
+        for (ModelResourceLocation location : this.ourModelLocations) {
+            if (this.modId.equals(location.id().getNamespace())) {
                 visible.add(location);
             }
         }
-        Map<ResourceLocation, BakedModel> registry = this.delegate();
-        if (registry instanceof DynamicBakedModelProvider provider) {
-            for (ResourceLocation location : provider.keySet()) {
+        Map<ModelResourceLocation, BakedModel> registry = this.delegate();
+        if (registry != null) {
+            for (ModelResourceLocation location : registry.keySet()) {
                 if (this.ourModelLocations.contains(location)) {
                     visible.add(location);
-                }
-            }
-            Map<ResourceLocation, BakedModel> overrides =
-                    provider instanceof ModernFixDynamicModelProviderAccessor accessor
-                            ? accessor.mysticmonstrosityfixes$permanentOverrides()
-                            : Map.of();
-            synchronized (overrides) {
-                for (ResourceLocation location : overrides.keySet()) {
-                    if (this.ourModelLocations.contains(location)) {
-                        visible.add(location);
-                    }
                 }
             }
         }
@@ -103,7 +91,7 @@ public abstract class ModernFixBakeEventIterationFix {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<ResourceLocation, BakedModel> mysticmonstrosityfixes$registry() {
-        return (Map<ResourceLocation, BakedModel>) (Object) this;
+    private Map<ModelResourceLocation, BakedModel> mysticmonstrosityfixes$registry() {
+        return (Map<ModelResourceLocation, BakedModel>) (Object) this;
     }
 }

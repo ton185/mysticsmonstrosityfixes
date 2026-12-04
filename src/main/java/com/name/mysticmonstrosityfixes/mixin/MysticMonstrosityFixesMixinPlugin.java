@@ -2,10 +2,6 @@ package com.name.mysticmonstrosityfixes.mixin;
 
 import com.mojang.logging.LogUtils;
 import com.name.mysticmonstrosityfixes.MysticMixinConfig;
-import com.name.mysticmonstrosityfixes.ae2.AcoCompat;
-import com.name.mysticmonstrosityfixes.ae2.Ae2CraftingTreeMixinCompat;
-import com.name.mysticmonstrosityfixes.ae2.ExtendedAePlusAcoCompat;
-import com.name.mysticmonstrosityfixes.ae2.ModResourceLoader;
 import com.name.mysticmonstrosityfixes.tweaks.EnchantmentLevelBreakAnvilMixinTweak;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
@@ -31,15 +27,12 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Skips mixins whose targets are not present, so that optional and client-only mod dependencies do
- * not hard-fail class transformation on a dedicated server and do not make Mixin hunt for classes
- * that no mod in the pack provides.
+ * Skips mixins whose targets are not present, so optional and client-only mod dependencies do not
+ * hard-fail class transformation on a dedicated server and do not make Mixin hunt for classes that
+ * no mod in the pack provides.
  * <p>
- * Mixin asks this plugin whether a mixin applies before it resolves the declared target
- * ({@code MixinInfo#readDeclaredTargets} runs ahead of {@code ClassInfo#forName}), so declining here
- * saves the lookup as well as the "Error loading class" and "@Mixin target ... was not found"
- * warnings it produces. A failed lookup is not cheap: the framework falls back to scanning the
- * resources of every jar on the classpath.
+ * Mixin asks this plugin whether a mixin applies before it resolves the declared target, so
+ * declining here saves the lookup as well as the "Error loading class" warnings it produces.
  * <p>
  * Mod-targeted mixins are also checked against the installed target bytecode. A missing shadow,
  * accessor, invoker, overwrite, injector target method, or mod-owned {@code @At} member skips the
@@ -64,7 +57,7 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
     };
     private static final String[] NON_MOD_PREFIXES = {
             "net.minecraft.",
-            "net.minecraftforge.",
+            "net.neoforged.",
             "com.mojang.",
             "java.",
             "javax.",
@@ -73,205 +66,35 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
     };
     private static final Map<String, ClassNode> CLASS_CACHE = new HashMap<>();
     private static final Map<String, Set<String>> PRE_APPLY_METHODS = new ConcurrentHashMap<>();
-    private static final Set<String> RUNTIME_TARGET_MIXINS = Set.of(
-            "Ae2CraftingTreeMixinConflictFix");
-    private static final Set<String> EXTENDEDAE_ACO_MIXINS = Set.of(
-            "ExtendedAePlusBigIntegerCellAccessFix", "InfinityDataStorageExactTotalFix");
-
-    private String mixinPackage = "";
 
     /**
      * Mixin class simple name to the classes that must all exist for the mixin to be applied.
      * Mixins absent from this map have vanilla targets and always apply.
      */
     private static final Map<String, String[]> REQUIRED_CLASSES = Map.ofEntries(
-            Map.entry("AqePausedHostSnapshotFix", new String[]{
-                    "com.syaru.advancedquantumengineering.integration.PausedOpaqueBigCraftingHost",
-                    "com.syaru.advancedquantumengineering.integration.AQEHostSnapshot"}),
-            Map.entry("AcoAe2VersionAuditBypassFix", new String[]{
-                    "com.syaru.ae2craftingoptimizer.integration.ExperimentalCompatibilityValidator"}),
-            Map.entry("ExtendedAePlusBigIntegerCellAccessFix", new String[]{
-                    "com.syaru.ae2craftingoptimizer.access.ExtendedAePlusBigIntegerCellInventoryAccess",
-                    "com.extendedae_plus.api.storage.InfinityBigIntegerCellInventory",
-                    "com.extendedae_plus.util.storage.InfinityDataStorage"}),
-            Map.entry("InfinityDataStorageExactTotalFix", new String[]{
-                    "com.syaru.ae2craftingoptimizer.access.ExtendedAePlusBigIntegerCellInventoryAccess",
-                    "com.extendedae_plus.util.storage.InfinityDataStorage"}),
-            Map.entry("Ae2ltJeiRecipeTransferFix", new String[]{
-                    "mezz.jei.gui.recipes.RecipeTransferButtonController",
-                    "mezz.jei.gui.recipes.RecipesGui",
-                    "com.moakiee.ae2lt.client.compat.JeiRecipeTransferMetadata",
-                    "com.moakiee.ae2lt.client.tianshu.TianshuDirectUploadClient",
-                    "com.moakiee.ae2lt.menu.TianshuPatternEncodingTermMenu"}),
-            Map.entry("AllTheImbaiumSupplyDataTweak", new String[]{
-                    "cn.sd.jrz.alltheimbaium.setup.SupplyData"}),
-            Map.entry("AllTheImbaiumSupplyEventsTweak", new String[]{
-                    "cn.sd.jrz.alltheimbaium.setup.SupplyEvents"}),
-            Map.entry("AvaritiaCatalystRecipeHangFix", new String[]{
-                    "committee.nova.mods.avaritia.common.crafting.recipe.InfinityCatalystCraftRecipe"}),
-            Map.entry("AvaritiaCatalystCookieConsumeTweak", new String[]{
-                    "com.committee.nova.avaritia_delight.item.InfinityCatalystCookieItem"}),
-            Map.entry("AvaritiaShapelessRecipeHangFix", new String[]{
-                    "committee.nova.mods.avaritia.common.crafting.recipe.ShapelessTableCraftingRecipe"}),
-            Map.entry("ApothicAttributeNumberFormatFix", new String[]{
-                    "dev.shadowsoffire.attributeslib.client.AttributesGui",
-                    "dev.shadowsoffire.attributeslib.api.IFormattableAttribute"}),
-            Map.entry("AtlasViewerMipLevelsFix", new String[]{
-                    "xfacthd.atlasviewer.client.screen.AtlasScreen",
-                    "xfacthd.atlasviewer.client.screen.SpriteInfoScreen",
-                    "xfacthd.atlasviewer.client.screen.widget.DiscreteSliderButton"}),
-            Map.entry("AtlasTextureMipAccess", new String[]{
-                    "xfacthd.atlasviewer.client.screen.AtlasScreen"}),
-            Map.entry("AtlasMipUploadCleanupFix", new String[]{
-                    "xfacthd.atlasviewer.client.screen.AtlasScreen"}),
-            Map.entry("SpriteInfoScreenMipExportFix", new String[]{
-                    "xfacthd.atlasviewer.client.screen.SpriteInfoScreen"}),
-            Map.entry("AxeSpellContainerFix", new String[]{
-                    "com.example.chaotic_world_content.spells.AxeSpellContainerEvents"}),
-            Map.entry("BielGGBrokenScriptRecursionFix", new String[]{
-                    "com.example.chaotic_world_content.brokenscript.BrokenScriptCloneEvents"}),
-            Map.entry("SwordSpellContainerFix", new String[]{
-                    "com.example.chaotic_world_content.spells.SwordSpellContainerEvents"}),
-            Map.entry("BloodMagicNullCapabilityFix", new String[]{
-                    "wayoftime.bloodmagic.compat.CuriosCompat",
-                    "top.theillusivec4.curios.api.CuriosApi"}),
-            Map.entry("BotanyPotLagFix", new String[]{
-                    "net.darkhax.botanypots.block.BlockEntityBotanyPot",
-                    "net.darkhax.bookshelf.api.util.WorldHelper"}),
-            Map.entry("BotanyPotLookupLagFix", new String[]{
-                    "net.darkhax.botanypots.BotanyPotHelper",
-                    "net.darkhax.botanypots.block.BlockEntityBotanyPot"}),
-            Map.entry("CapsuleDisableRecallEnchantment", new String[]{
-                    "capsule.enchantments.RecallEnchant"}),
-            Map.entry("CapsulePreviewCrashFix", new String[]{
-                    "capsule.client.render.CapsuleTemplateRenderer",
-                    "capsule.client.render.FakeWorld",
-                    "capsule.client.render.vbo.MultiVBORenderer",
-                    "capsule.structure.CapsuleTemplate"}),
-            Map.entry("DimensionIdManagementMixin", new String[]{
-                    "qouteall.q_misc_util.dimension.DimensionIdManagement",
-                    "qouteall.q_misc_util.dimension.DimensionIdRecord"}),
-            Map.entry("DimensionIdRecordAccessor", new String[]{
-                    "qouteall.q_misc_util.dimension.DimensionIdRecord"}),
-            Map.entry("EidolonRepraisedHeartLagFix", new String[]{
-                    "elucent.eidolon.client.ClientRegistry$EidolonHearts"}),
-            Map.entry("EmbersMixin", new String[]{
-                    "com.rekindled.embers.EmbersClientEvents",
-                    "qouteall.imm_ptl.core.render.context_management.PortalRendering"}),
-            Map.entry("EverlastingAbilitiesAttributeFix", new String[]{
-                    "org.cyclops.everlastingabilities.ability.AbilityTypeAttributeModifier"}),
-            Map.entry("MahouTsukaiShaderDoubleCloseFix", new String[]{
-                    "stepsword.mahoutsukai.render.shader.ClipShaderInstance"}),
-            Map.entry("EverlastingAbilitiesAttributeTweak", new String[]{
-                    "org.cyclops.everlastingabilities.ability.AbilityTypeAttributeModifier"}),
-            Map.entry("EverlastingAbilitiesCommandUncapTweak", new String[]{
-                    "org.cyclops.everlastingabilities.command.CommandModifyAbilities"}),
-            Map.entry("EverlastingAbilitiesTooltipTweak", new String[]{
-                    "org.cyclops.everlastingabilities.client.gui.ContainerScreenAbilityContainer",
-                    "org.cyclops.cyclopscore.client.gui.container.ContainerScreenExtended"}),
-            Map.entry("EverlastingAbilitiesUncapTweak", new String[]{
-                    "org.cyclops.everlastingabilities.api.capability.DefaultMutableAbilityStore"}),
-            Map.entry("FaktocraftCoverBakeFix", new String[]{
-                    "com.faktocraft.client.FaktocraftClient",
-                    "com.faktocraft.common.cover.CoverSupport",
-                    "com.faktocraft.client.model.CoverBakedModel"}),
-            Map.entry("FastRecipesConditionContextFix", new String[]{
-                    "dev.sixik.fastrecipes.FastRecipeManager"}),
-            Map.entry("FastRecipesPolymorphCompatFix", new String[]{
-                    "dev.sixik.fastrecipes.FastRecipeManager",
-                    "com.illusivesoulworks.polymorph.common.crafting.RecipeSelection"}),
-            Map.entry("TransientCraftingContainerAccessor", new String[]{
-                    "dev.sixik.fastrecipes.FastRecipeManager",
-                    "com.illusivesoulworks.polymorph.common.crafting.RecipeSelection"}),
-            Map.entry("FLibPotionEffectRaceFix", new String[]{
-                    "com.lothrazar.library.util.EntityUtil"}),
-            Map.entry("GuiScaleClickFix", new String[]{
-                    "com.misanthropy.gui_scale_additions.Client"}),
-            Map.entry("FTBLibraryNullFix", new String[]{
-                    "dev.ftb.mods.ftblibrary.integration.forge.JEIIntegration",
-                    "dev.ftb.mods.ftblibrary.util.client.PositionedIngredient",
-                    "mezz.jei.common.input.ClickableIngredient"}),
-            Map.entry("HugeMushroomSpeciesMixin", new String[]{
-                    "com.ferreusveritas.dynamictreesplus.tree.HugeMushroomSpecies",
-                    "com.ferreusveritas.dynamictrees.tree.species.Species",
-                    "com.ferreusveritas.dynamictrees.init.DTConfigs"}),
-            Map.entry("IngredientAccessor", new String[]{
-                    "net.darkhax.botanypots.BotanyPotHelper"}),
-            Map.entry("ImmersiveConvergenceBakeFix", new String[]{
-                    "com.immersiveconvergence.api.client.split.SplitModelHandler"}),
-            Map.entry("InventoryPetsNbtNullFix", new String[]{
-                    "com.inventorypets.pets.petChest"}),
-            Map.entry("ItemCollectorBlockEntityMixin", new String[]{
-                    "com.supermartijn642.itemcollectors.CollectorBlockEntity"}),
-            Map.entry("JadeEnumPluginLoadFix", new String[]{
-                    "snownee.jade.util.CommonProxy"}),
-            Map.entry("JITLClientEssenceNullFix", new String[]{
-                    "net.jitl.client.essence.ClientEssence",
-                    "net.jitl.common.capability.essence.PlayerEssenceProvider"}),
-            Map.entry("JITLDeathCrashFix", new String[]{
-                    "net.jitl.client.stats.PacketPlayerStats",
-                    "net.jitl.common.capability.stats.PlayerStatsProvider"}),
-            Map.entry("JITLOfflineCrashFix", new String[]{
-                    "net.jitl.client.ClientLoginChecker",
-                    "net.jitl.core.helper.InternetHandler"}),
-            Map.entry("KryptonReforgedVarIntFix", new String[]{
-                    "me.steinborn.krypton.mod.shared.network.VarintByteDecoder",
-                    "dev.tonimatas.packetfixer.util.Config"}),
-            Map.entry("LodestoneMixin", new String[]{
-                    "team.lodestar.lodestone.handlers.RenderHandler",
-                    "qouteall.imm_ptl.core.render.context_management.PortalRendering"}),
-            Map.entry("ModernFixBakeEventIterationFix", new String[]{
-                    "org.embeddedt.modernfix.forge.dynresources.ModelBakeEventHelper",
-                    "org.embeddedt.modernfix.dynamicresources.DynamicBakedModelProvider"}),
-            Map.entry("ModernFixDynamicModelProviderAccessor", new String[]{
-                    "org.embeddedt.modernfix.dynamicresources.DynamicBakedModelProvider"}),
-            Map.entry("ModernFixCoverBakeFix", new String[]{
-                    "org.embeddedt.modernfix.dynamicresources.DynamicBakedModelProvider",
-                    "com.faktocraft.client.model.CoverBakedModel",
-                    "com.faktocraft.common.cover.CoverSupport",
-                    "com.faktocraft.common.registries.ModBlocks"}),
-            Map.entry("ModernFixDynamicModelDrainFix", new String[]{
-                    "org.embeddedt.modernfix.dynamicresources.DynamicBakedModelProvider"}),
-            Map.entry("MixinSoulslikeWeaponryLoadCheck", new String[]{
-                    "net.soulsweaponry.util.WeaponUtil"}),
-            Map.entry("MinecontrollersSkullRegisterFix", new String[]{
-                    "com.abadon.minecontrollers.MinecontrollersBlocks"}),
-            Map.entry("MobEffectInstanceAccessor", new String[]{
-                    "com.lothrazar.library.util.EntityUtil"}),
-            Map.entry("MovingElevatorsCabinCLCompat", new String[]{
-                    "com.supermartijn642.movingelevators.elevator.ElevatorCabinLevel",
-                    "me.erykczy.colorfullighting.api.CLWrapperAttachments",
-                    "me.erykczy.colorfullighting.common.ColoredLightEngine"}),
-            Map.entry("RecipeManagerAccessor", new String[]{
-                    "net.darkhax.botanypots.BotanyPotHelper"}),
-            Map.entry("RecipeManagerConditionContextAccessor", new String[]{
-                    "dev.sixik.fastrecipes.FastRecipeManager"}),
-            Map.entry("SoLCarrotFoodsNullFix", new String[]{
-                    "com.cazsius.solcarrot.client.FoodItems"}),
-            Map.entry("SplitModelHandlerAccessor", new String[]{
-                    "com.immersiveconvergence.api.client.split.SplitModelHandler"}),
-            Map.entry("SolarCraftShaderLoadCrashFix", new String[]{
-                    "com.finderfeed.solarcraft.content.blocks.render.RuneEnergyPylonRenderer"}),
-            Map.entry("VoltexCoverBakeFix", new String[]{
-                    "com.jykito.industrialcore.client.ClientSetup",
-                    "com.jykito.industrialcore.client.CoverModel",
-                    "com.jykito.industrialcore.block.custom.cover.Covers"}),
-            Map.entry("VoltexDynamicCoverFix", new String[]{
-                    "org.embeddedt.modernfix.dynamicresources.DynamicBakedModelProvider",
-                    "com.jykito.industrialcore.client.CoverModel",
-                    "com.jykito.industrialcore.client.GlassCtmModel",
-                    "com.jykito.industrialcore.block.custom.cover.Covers"}),
-            Map.entry("SpeciesAccessor", new String[]{
-                    "com.ferreusveritas.dynamictrees.tree.species.Species"})
+            Map.entry("BetterCubicChunksHeightmapFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.server.gen.CubeGenRegion"}),
+            Map.entry("BetterCubicChunksBurstFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.server.PlayerCubeSender"}),
+            Map.entry("BetterCubicChunksColumnSendSpeedFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("BetterCubicChunksSkyLightFallbackFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.server.CubeApplier"}),
+            Map.entry("BetterCubicChunksLightPayloadFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.net.CubeDataPayload"}),
+            Map.entry("UnclaimedChunkRegenCubicFix", new String[]{
+                    "com.agent.unclaimedchunkregen.engine.ChunkRegenEngine",
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"})
     );
+
+    private String mixinPackage = "";
 
     @Override
     public void onLoad(String mixinPackage) {
         this.mixinPackage = mixinPackage == null ? "" : mixinPackage;
         try {
-            Ae2CraftingTreeMixinCompat.setResourceLoader(Thread.currentThread().getContextClassLoader());
-            ModResourceLoader.capture(Thread.currentThread().getContextClassLoader());
             MysticMixinConfig.load();
+            EnchantmentLevelBreakAnvilMixinTweak.installIfEnabled();
         } catch (Exception | LinkageError exception) {
             LOGGER.warn("Could not load Mystic Monstrosity Fixes mixin options; using defaults", exception);
         }
@@ -288,15 +111,6 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     : mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
             if (mixinName == null) {
                 return true;
-            }
-            if (RUNTIME_TARGET_MIXINS.contains(mixinName)) {
-                return AcoCompat.isLegacy();
-            }
-            if ("AcoAe2VersionAuditBypassFix".equals(mixinName) && !AcoCompat.isLegacy()) {
-                return false;
-            }
-            if (EXTENDEDAE_ACO_MIXINS.contains(mixinName) && !ExtendedAePlusAcoCompat.shouldRepair()) {
-                return false;
             }
 
             for (String required : REQUIRED_CLASSES.getOrDefault(mixinName, new String[0])) {
@@ -333,8 +147,6 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
         if (targetClassName == null || isNonModTarget(targetClassName)) {
             return true;
         }
-        final boolean runtimeTargets = RUNTIME_TARGET_MIXINS.contains(
-                mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1));
         final ClassNode mixin = readClass(mixinClassName);
         if (mixin == null) {
             LOGGER.warn("Could not read mixin class {}, skipping {}", mixinClassName, mixinClassName);
@@ -382,10 +194,10 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
             for (String injector : INJECTOR_ANNOTATIONS) {
                 final AnnotationNode annotation = getAnnotation(method.visibleAnnotations, method.invisibleAnnotations, injector);
                 if (annotation != null) {
-                    if (!runtimeTargets && !injectorTargetsMatch(mixinClassName, targetClassName, annotation)) {
+                    if (!injectorTargetsMatch(mixinClassName, targetClassName, annotation)) {
                         return false;
                     }
-                    if (!runtimeTargets && !atTargetsMatch(mixinClassName, targetClassName, annotation)) {
+                    if (!atTargetsMatch(mixinClassName, targetClassName, annotation)) {
                         return false;
                     }
                 }
@@ -433,8 +245,9 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
 
     /**
      * Checks the member referenced by INVOKE/FIELD/NEW/CONSTANT injection points when the owner is
-     * not a Minecraft/Forge class. Owners under the game/Forge namespace are skipped because their
-     * names are refmapped; mod and library classes use stable names and can be verified directly.
+     * not a Minecraft/NeoForge class. Owners under the game/loader namespace are skipped because
+     * their names can be remapped; mod and library classes use stable names and can be verified
+     * directly.
      */
     private static boolean atTargetsMatch(String mixinClassName, String targetClassName, AnnotationNode injector) {
 
@@ -677,10 +490,6 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
         try {
-            Ae2CraftingTreeMixinCompat.setResourceLoader(Thread.currentThread().getContextClassLoader());
-            ModResourceLoader.capture(Thread.currentThread().getContextClassLoader());
-            Ae2CraftingTreeMixinCompat.installIfEnabled();
-            ExtendedAePlusAcoCompat.installIfEnabled();
             EnchantmentLevelBreakAnvilMixinTweak.installIfEnabled();
         } catch (Exception | LinkageError exception) {
             LOGGER.warn("Could not install early mixin compatibility tweaks", exception);
@@ -694,29 +503,7 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public List<String> getMixins() {
-        try {
-            if (!this.mixinPackage.endsWith(".experimental")) {
-                return Collections.emptyList();
-            }
-            if (!MysticMixinConfig.allow("com.name.mysticmonstrosityfixes.mixin.experimental.blockatlas.EmbeddiumShaderPageMixin")) {
-                return Collections.emptyList();
-            }
-            if (!isClassPresent("me.jellysquid.mods.sodium.client.gl.shader.ShaderLoader")) {
-                LOGGER.warn("Embeddium/Sodium shader loader was not found; skipping experimental block atlas mixins");
-                return Collections.emptyList();
-            }
-            return List.of(
-                    "blockatlas.EmbeddiumBlockRendererPageMixin",
-                    "blockatlas.EmbeddiumChunkBindMixin",
-                    "blockatlas.EmbeddiumCompactVertexPageMixin",
-                    "blockatlas.EmbeddiumVanillaLikeVertexPageMixin",
-                    "blockatlas.EmbeddiumVanillaVertexFormatMixin",
-                    "blockatlas.EmbeddiumShaderPageMixin",
-                    "blockatlas.EmbeddiumShaderParserMixin");
-        } catch (Exception | LinkageError exception) {
-            LOGGER.warn("Could not determine optional experimental mixins; skipping them", exception);
-            return Collections.emptyList();
-        }
+        return Collections.emptyList();
     }
 
     @Override
@@ -744,9 +531,6 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
     private static void warnAboutFailedInjectors(String targetClassName, ClassNode targetClass, String mixinClassName) {
 
         try {
-            if (RUNTIME_TARGET_MIXINS.contains(mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1))) {
-                return;
-            }
             final Set<String> before = PRE_APPLY_METHODS.remove(applyKey(targetClassName, mixinClassName));
             final ClassNode mixin = readClass(mixinClassName);
             if (before == null || mixin == null) {

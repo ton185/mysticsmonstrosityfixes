@@ -1,6 +1,8 @@
 package com.name.mysticmonstrosityfixes.mixin.fixes;
 
 import com.name.mysticmonstrosityfixes.tweaks.EverlastingAbilitiesUncapper;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -17,7 +19,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
@@ -31,14 +32,14 @@ import java.util.WeakHashMap;
 public abstract class EverlastingAbilitiesAttributeFix {
     @Shadow
     @Final
-    private Attribute attribute;
+    private Holder<Attribute> attribute;
 
     @Shadow
     @Final
     private Map<Integer, AttributeModifier> attributeModifiers;
 
     @Unique
-    private static final Map<Player, Set<UUID>> mysticmonstrosityfixes$applied = new WeakHashMap<>();
+    private static final Map<Player, Set<ResourceLocation>> mysticmonstrosityfixes$applied = new WeakHashMap<>();
 
     @Inject(
             method = "onTick(Lnet/minecraft/world/entity/player/Player;I)V",
@@ -60,16 +61,16 @@ public abstract class EverlastingAbilitiesAttributeFix {
         if (instance == null) {
             return;
         }
-        Set<UUID> applied = mysticmonstrosityfixes$applied.get(player);
+        Set<ResourceLocation> applied = mysticmonstrosityfixes$applied.get(player);
         if (applied == null) {
             applied = new HashSet<>();
             mysticmonstrosityfixes$applied.put(player, applied);
         }
-        if (!applied.add(modifier.getId())) {
+        if (!applied.add(modifier.id())) {
             return;
         }
         this.mysticmonstrosityfixes$removeStale(instance, modifier);
-        if (!instance.hasModifier(modifier)) {
+        if (!instance.hasModifier(modifier.id())) {
             instance.addPermanentModifier(modifier);
         }
     }
@@ -103,11 +104,11 @@ public abstract class EverlastingAbilitiesAttributeFix {
 
     @Unique
     private void mysticmonstrosityfixes$removeStale(AttributeInstance instance, AttributeModifier keep) {
-        String prefix = "everlastingabilities:modifier_"
-                + ((AbilityTypeAttributeModifier) (Object) this).getTranslationKey() + "_";
+        String prefix = EverlastingAbilitiesUncapper.modifierPrefix(
+                ((AbilityTypeAttributeModifier) (Object) this).getTranslationKey());
         for (AttributeModifier existing : instance.getModifiers()) {
-            if (existing.getName().startsWith(prefix)
-                    && (keep == null || !existing.getId().equals(keep.getId()))) {
+            if (existing.id().toString().startsWith(prefix)
+                    && (keep == null || !existing.id().equals(keep.id()))) {
                 instance.removeModifier(existing);
             }
         }

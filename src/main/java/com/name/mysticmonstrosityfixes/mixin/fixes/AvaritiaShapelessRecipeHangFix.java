@@ -1,6 +1,7 @@
 package com.name.mysticmonstrosityfixes.mixin.fixes;
 
 import com.name.mysticmonstrosityfixes.avaritia.FastRecipeMatcher;
+import committee.nova.mods.avaritia.api.common.crafting.TierInput;
 import committee.nova.mods.avaritia.common.crafting.recipe.ShapelessTableCraftingRecipe;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -23,10 +24,10 @@ import java.util.List;
 public class AvaritiaShapelessRecipeHangFix {
 
     @Redirect(
-            method = "matches(Lnet/minecraftforge/items/IItemHandler;)Z",
+            method = "matches(Lcommittee/nova/mods/avaritia/api/common/crafting/TierInput;Lnet/minecraft/world/level/Level;)Z",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraftforge/common/util/RecipeMatcher;findMatches(Ljava/util/List;Ljava/util/List;)[I"),
+                    target = "Lnet/neoforged/neoforge/common/util/RecipeMatcher;findMatches(Ljava/util/List;Ljava/util/List;)[I"),
             remap = false)
     private int[] mmf$findMatches(List<ItemStack> inputs, List<Ingredient> ingredients) {
 

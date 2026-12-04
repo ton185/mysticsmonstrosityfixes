@@ -4,9 +4,10 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import com.name.mysticmonstrosityfixes.mixin.fixes.AtlasDownscalingNativeImageAccessor;
 import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceMetadata;
+import net.neoforged.neoforge.client.textures.SpriteContentsConstructor;
 import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 
@@ -33,20 +34,21 @@ public final class AtlasDownscaling {
     }
 
     public static SpriteContents create(
+            SpriteContentsConstructor constructor,
             ResourceLocation name,
             FrameSize frameSize,
             NativeImage image,
-            AnimationMetadataSection animation
+            ResourceMetadata metadata
     ) {
         Rule rule = ruleFor(name);
         if (rule == null) {
-            return new SpriteContents(name, frameSize, image, animation, null);
+            return constructor.create(name, frameSize, image, metadata);
         }
         long divisor = divisor(rule.factor());
         int width = (int) Math.max(1L, frameSize.width() / divisor);
         int height = (int) Math.max(1L, frameSize.height() / divisor);
         if (width == frameSize.width() && height == frameSize.height()) {
-            return new SpriteContents(name, frameSize, image, animation, null);
+            return constructor.create(name, frameSize, image, metadata);
         }
         FrameSize scaledSize = new FrameSize(width, height);
         NativeImage scaled;
@@ -56,12 +58,16 @@ public final class AtlasDownscaling {
         } catch (RuntimeException exception) {
             LOGGER.warn("Could not downscale atlas sprite {} by 1/{}; keeping the {}x{} image",
                     name, divisor, frameSize.width(), frameSize.height(), exception);
-            return new SpriteContents(name, frameSize, image, animation, null);
+            return constructor.create(name, frameSize, image, metadata);
         } finally {
             AtlasDownscalingTiming.add(System.nanoTime() - started);
         }
         try {
-            SpriteContents contents = new SpriteContents(name, scaledSize, scaled, animation, null);
+            SpriteContents contents = constructor.create(name, scaledSize, scaled, metadata);
+            if (contents == null) {
+                scaled.close();
+                return null;
+            }
             image.close();
             AtlasDownscalingLog.log(name, rule.label(), width, height);
             return contents;

@@ -17,7 +17,7 @@ import java.util.List;
 public final class EnchantmentLevelBreakAnvilMixinTweak {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String MIXIN = "com.prizowo.enchantmentlevelbreak.mixin.AnvilMenuMixin";
+    private static final String MIXIN = "net.prizowo.enchantmentlevelbreak.mixin.AnvilMenuMixin";
     private static final String INJECTION_PACKAGE = "/injection/";
     private static final String MIXIN_EXTRAS_INJECTOR_PACKAGE = "/mixinextras/injector/";
     private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";

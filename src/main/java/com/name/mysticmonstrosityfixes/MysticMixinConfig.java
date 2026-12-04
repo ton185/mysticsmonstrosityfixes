@@ -5,7 +5,7 @@ import com.electronwill.nightconfig.core.file.FileConfig;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import com.electronwill.nightconfig.toml.TomlWriter;
 import com.mojang.logging.LogUtils;
-import net.minecraftforge.fml.loading.FMLPaths;
+import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -173,6 +173,11 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.item_collectors_instant_pickup",
                 "Insert new drops into Item Collectors before they become item entities, avoiding loot explosions.",
                 "ItemCollectorBlockEntityMixin");
+        fix("mixin.fixes.bettercubicchunks_cubic_biomes",
+                "Extend Better Cubic Chunks' layered Cubic preset from Y -320..2367 to its full -16384..3584 range so its underdeep, magma, cavern and sky biomes generate; keep heightmap features on the cube they decorate; snap /locate to real land; cache the surface climate sampler; burst-send cubes after teleports; raise cubic column throughput; and stop Unclaimed Chunks Regenerator from wiping only half of a cubic column.",
+                "BetterCubicChunksCubicBandFix", "BetterCubicChunksSurfaceBiomeFix", "BetterCubicChunksHeightmapFix",
+                "BetterCubicChunksLocateFix", "BetterCubicChunksBurstFix", "BetterCubicChunksColumnSendSpeedFix",
+                "BetterCubicChunksSkyLightFallbackFix", "BetterCubicChunksLightPayloadFix", "UnclaimedChunkRegenCubicFix");
         fix("mixin.fixes.jade_enum_plugin_load",
                 "Let Jade load enum plugins, including Applied Quantum Inscriber's Jade plugin.",
                 "JadeEnumPluginLoadFix");

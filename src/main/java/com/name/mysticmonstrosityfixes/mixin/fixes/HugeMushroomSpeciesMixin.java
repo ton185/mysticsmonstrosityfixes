@@ -1,12 +1,12 @@
 package com.name.mysticmonstrosityfixes.mixin.fixes;
 
-import com.ferreusveritas.dynamictrees.api.TreeHelper;
-import com.ferreusveritas.dynamictrees.block.branch.BranchBlock;
-import com.ferreusveritas.dynamictrees.block.leaves.DynamicLeavesBlock;
-import com.ferreusveritas.dynamictrees.init.DTConfigs;
-import com.ferreusveritas.dynamictrees.systems.genfeature.context.PostRotContext;
-import com.ferreusveritas.dynamictrees.tree.species.Species;
-import com.ferreusveritas.dynamictreesplus.tree.HugeMushroomSpecies;
+import com.dtteam.dynamictrees.tree.TreeHelper;
+import com.dtteam.dynamictrees.block.branch.BranchBlock;
+import com.dtteam.dynamictrees.block.leaves.DynamicLeavesBlock;
+import com.dtteam.dynamictrees.config.DTConfigs;
+import com.dtteam.dynamictrees.systems.genfeature.context.PostRotContext;
+import com.dtteam.dynamictrees.tree.species.Species;
+import com.dtteam.dynamictreesplus.tree.HugeMushroomSpecies;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -48,15 +48,15 @@ public abstract class HugeMushroomSpeciesMixin {
                             level,
                             self.getLeavesProperties(),
                             pos.relative(dir),
-                            0)) {
+                            0) != 0) {
                         return false;
                     }
                 }
             }
         }
 
-        if (rapid || (DTConfigs.MAX_BRANCH_ROT_RADIUS.get() != 0
-                && radius <= DTConfigs.MAX_BRANCH_ROT_RADIUS.get())) {
+        if (rapid || (DTConfigs.SERVER.maxBranchRotRadius.get() != 0
+                && radius <= DTConfigs.SERVER.maxBranchRotRadius.get())) {
 
             BranchBlock branch = TreeHelper.getBranch(level.getBlockState(pos));
 

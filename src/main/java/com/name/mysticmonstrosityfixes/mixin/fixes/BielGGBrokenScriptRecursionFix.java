@@ -1,9 +1,9 @@
 package com.name.mysticmonstrosityfixes.mixin.fixes;
 
-import com.example.chaotic_world_content.brokenscript.BrokenScriptCloneEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,7 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * recurses until the stack overflows. Track the current owner chain per thread and treat a repeat
  * as "not part of the broken script", with a depth cap as a second guard.
  */
-@Mixin(value = BrokenScriptCloneEvents.class, remap = false)
+@Pseudo
+@Mixin(targets = "com.example.chaotic_world_content.brokenscript.BrokenScriptCloneEvents", remap = false)
 public final class BielGGBrokenScriptRecursionFix {
     @Unique
     private static final int mysticmonstrosityfixes$maxDepth = 256;

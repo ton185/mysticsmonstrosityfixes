@@ -1,153 +1,71 @@
-buildscript {
-    repositories {
-        // These repositories are only for Gradle plugins, put any other repositories in the repository block further below
-        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
-    }
-}
-
 plugins {
-    id 'eclipse'
-    id 'idea'
-    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.38'
 }
 
-apply plugin: 'org.spongepowered.mixin'
-
-group = mod_group_id
 version = mod_version
+group = mod_group_id
 
 base {
     archivesName = mod_id
 }
 
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(17)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
 }
 
-minecraft {
-    // The mappings can be changed at any time and must be in the following format.
-    // Channel:   Version:
-    // official   MCVersion             Official field/method names from Mojang mapping files
-    // parchment  YYYY.MM.DD-MCVersion  Open community-sourced parameter names and javadocs layered on top of official
-    //
-    // You must be aware of the Mojang license when using the 'official' or 'parchment' mappings.
-    // See more information here: https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md
-    //
-    // Parchment is an unofficial project maintained by ParchmentMC, separate from MinecraftForge
-    // Additional setup is needed to use their mappings: https://parchmentmc.org/docs/getting-started
-    //
-    // Use non-default mappings at your own risk. They may not always work.
-    // Simply re-run your setup task after changing the mappings to update your workspace.
-    mappings channel: mapping_channel, version: mapping_version
+runs {
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'debug'
+        workingDirectory project.layout.projectDirectory.dir('run').dir(name)
+        modSource project.sourceSets.main
+    }
 
-    // When true, this property will have all Eclipse/IntelliJ IDEA run configurations run the "prepareX" task for the given run configuration before launching the game.
-    // In most cases, it is not necessary to enable.
-    // enableEclipsePrepareRuns = true
-    // enableIdeaPrepareRuns = true
+    client {
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+    }
 
-    // This property allows configuring Gradle's ProcessResources task(s) to run on IDE output locations before launching the game.
-    // It is REQUIRED to be set to true for this template to function.
-    // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
-    copyIdeResources = true
+    server {
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        argument '--nogui'
+    }
 
-    // When true, this property will add the folder name of all declared run configurations to generated IDE run configurations.
-    // The folder name can be set on a run configuration using the "folderName" property.
-    // By default, the folder name of a run configuration is the name of the Gradle project containing it.
-    // generateRunFolders = true
+    gameTestServer {
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+    }
 
-    // This property enables access transformers for use in development.
-    // They will be applied to the Minecraft artifact.
-    // The access transformer file can be anywhere in the project.
-    // However, it must be at "META-INF/accesstransformer.cfg" in the final mod jar to be loaded by Forge.
-    // This default location is a best practice to automatically put the file in the right place in the final jar.
-    // See https://docs.minecraftforge.net/en/latest/advanced/accesstransformers/ for more information.
-    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
-
-    // Default run configurations.
-    // These can be tweaked, removed, or duplicated as needed.
-    runs {
-        // applies to all the run configs below
-        configureEach {
-            workingDirectory project.file('run')
-
-            // Recommended logging data for a userdev environment
-            // The markers can be added/remove as needed separated by commas.
-            // "SCAN": For mods scan.
-            // "REGISTRIES": For firing of registry events.
-            // "REGISTRYDUMP": For getting the contents of all registries.
-            property 'forge.logging.markers', 'REGISTRIES'
-
-
-            // Recommended logging level for the console
-            // You can set various levels here.
-            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
-            property 'forge.logging.console.level', 'debug'
-
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                }
-            }
-        }
-
-        client {
-            // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
-            property 'forge.enabledGameTestNamespaces', mod_id
-        }
-
-        server {
-            property 'forge.enabledGameTestNamespaces', mod_id
-            args '--nogui'
-        }
-
-        // This run config launches GameTestServer and runs all registered gametests, then exits.
-        // By default, the server will crash when no gametests are provided.
-        // The gametest system is also enabled by default for other run configs under the /test command.
-        gameTestServer {
-            property 'forge.enabledGameTestNamespaces', mod_id
-        }
-
-        data {
-            // example of overriding the workingDirectory set in configureEach above
-            workingDirectory project.file('run-data')
-
-            // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
-            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
-        }
+    data {
+        arguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
     }
 }
 
-mixin {
-    add sourceSets.main, "${mod_id}.refmap.json"
-
-    config "${mod_id}.fixes.mixins.json"
-    config "${mod_id}.experimental.mixins.json"
-    config "${mod_id}.tweaks.mixins.json"
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
 }
 
-// Include resources generated by data generators.
-sourceSets.main.resources { srcDir 'src/generated/resources' }
-
 repositories {
-    // Put repositories for dependencies here
-    // ForgeGradle automatically adds the Forge maven and Maven Central for you
-
-    // If you have mod jar dependencies in ./libs, you can declare them as a repository like so.
-    // See https://docs.gradle.org/current/userguide/declaring_repositories.html#sub:flat_dir_resolver
-    // flatDir {
-    //     dir 'libs'
-    // }
-    maven { url = "https://cursemaven.com" }
+    maven { url = 'https://cursemaven.com' }
     maven {
-        name = "Modrinth"
-        url = "https://api.modrinth.com/maven"
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
         content {
-            includeGroup "maven.modrinth"
+            includeGroup 'maven.modrinth'
         }
+    }
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+    }
+    maven {
+        name = 'FTB'
+        url = 'https://maven.ftb.dev/releases'
+    }
+    maven {
+        name = 'TerraformersMC'
+        url = 'https://maven.terraformersmc.com/releases/'
     }
 }
 
@@ -165,165 +83,72 @@ def urlFile = { url, name ->
 }
 
 dependencies {
-    // Specify the version of Minecraft to use.
-    // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.
-    // The "userdev" classifier will be requested and setup by ForgeGradle.
-    // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
-    // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation "net.neoforged:neoforge:${neo_version}"
 
-    // These can be made compile only I think
-    compileOnly fg.deobf("curse.maven:alltheimbaium-1380272:9001350")
-    compileOnly fg.deobf("curse.maven:mahou-tsukai-342543:7168950")
-    compileOnly fg.deobf("curse.maven:jei-238222:9394360")
-    compileOnly fg.deobf("curse.maven:ftb-library-forge-404465:6016763")
-    compileOnly fg.deobf("curse.maven:flib-661261:8070669")
-    compileOnly fg.deobf("curse.maven:everlastingabilities-248353:6543175")
-    compileOnly fg.deobf("curse.maven:bielggs-spells-addon-1591540:8859728")
-    compileOnly fg.deobf("curse.maven:codechicken-lib-1-8-242818:5753868")
-    compileOnly fg.deobf("curse.maven:spice-of-life-carrot-edition-277616:4888575")
-    compileOnly fg.deobf("curse.maven:journey-into-the-light-mod-354673:5826323")
-    compileOnly fg.deobf("curse.maven:blood-magic-224791:5290993")
-    compileOnly fg.deobf("curse.maven:curios-309927:6058834")
-    compileOnly fg.deobf("curse.maven:mo-shiz-mod-62536:5587177")
-    compileOnly fg.deobf("curse.maven:inventory-pets-229380:5776970")
-    compileOnly fg.deobf("curse.maven:krypton-reforged-549394:4606534")
-    compileOnly fg.deobf("curse.maven:patchouli-306770:6164575")
-    compileOnly fg.deobf("curse.maven:architectury-api-419699:5137938")
-    compileOnly fg.deobf("curse.maven:geckolib-388172:6027567")
-    compileOnly fg.deobf("curse.maven:packet-fixer-689467:6017829")
-    compileOnly fg.deobf("curse.maven:solar-forge-479100:5255888")
-    compileOnly fg.deobf("curse.maven:atlasviewer-633577:4882554")
-    compileOnly fg.deobf("curse.maven:eidolon-repraised-870250:7674316")
-    compileOnly fg.deobf("curse.maven:capsule-235338:5032489")
-    compileOnly fg.deobf("curse.maven:mariums-soulslike-weaponry-632066:8169896")
-    compileOnly fg.deobf("curse.maven:botany-pots-353928:7612402")
-    compileOnly fg.deobf("curse.maven:powerpots-unofficial-port-1497444:8035144")
-    compileOnly fg.deobf("curse.maven:bookshelf-228525:7612389")
-    compileOnly fg.deobf("curse.maven:immersive-portals-for-forge-355440:6368524")
-    compileOnly fg.deobf("curse.maven:applied-energistics-2-223794:7148487")
-    compileOnly fg.deobf("curse.maven:ae2-crafting-optimizer-1611589:8781957")
-    compileOnly fg.deobf("curse.maven:extendedae-plus-1337639:9359711")
-    compileOnly fg.deobf("curse.maven:advanced-quantum-engineering-1608643:8688193")
-    compileOnly fg.deobf("curse.maven:embers-rekindled-300777:7446478")
-    compileOnly fg.deobf("curse.maven:lodestone-616457:6213794")
-    compileOnly fg.deobf("curse.maven:dynamictrees-252818:8227003")
-    compileOnly fg.deobf("curse.maven:dynamictreesplus-478155:7502535")
-    compileOnly fg.deobf("curse.maven:moving-elevators-373051:7600461")
-    compileOnly fg.deobf("curse.maven:supermartijn642s-config-lib-438332:4715408")
-    compileOnly fg.deobf("curse.maven:supermartijn642s-core-lib-454372:8943195")
-    compileOnly fg.deobf("curse.maven:item-collectors-395620:7658618")
-    compileOnly fg.deobf("curse.maven:embeddium-908741:5681725")
-    compileOnly fg.deobf("curse.maven:colorful-lighting-sodium-1373023:8581227")
-    compileOnly fg.deobf("curse.maven:guideme-1173950:8204776")
-    compileOnly fg.deobf("curse.maven:cloth-config-348521:5729105")
-    compileOnly fg.deobf("curse.maven:attributefix-280510:7612291")
-    compileOnly fg.deobf("curse.maven:apothic-attributes-898963:5634071")
-    compileOnly fg.deobf("curse.maven:mixin-helper-1492883:9236652")
-    compileOnly fg.deobf("curse.maven:minecontrollers-1331820:7356682")
-    compileOnly fg.deobf("curse.maven:jade-324717:8479276")
-    compileOnly fg.deobf("curse.maven:faktocraft-1675352:9352785")
-    compileOnly fg.deobf("curse.maven:modernfix-790626:9544538")
-    compileOnly fg.deobf("curse.maven:voltex-1579019:9508550")
-    compileOnly fg.deobf("curse.maven:ae2-lightning-tech-1527395:9480274")
-    compileOnly fg.deobf("curse.maven:polymorph-388800:8854504")
-    compileOnly fg.deobf("curse.maven:fast-recipes-1464321:7636216")
-    // CurseForge does not allow these two to be redistributed. The version id is the Modrinth file for the pack jar.
-    compileOnly fg.deobf("maven.modrinth:immersive-convergence:cYo2xHsc")
-    compileOnly fg.deobf("maven.modrinth:alexs-mobs-continued:4XgJvIvI")
-    compileOnly fg.deobf("maven.modrinth:re-avaritia:PIZk2hki")
-    compileOnly fg.deobf("maven.modrinth:avaritias-delight:1rfsBIX6")
-    // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-common-api:${jei_version}")
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-forge-api:${jei_version}")
-    // runtimeOnly fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}")
-
-    // Example mod dependency using a mod jar from ./libs with a flat dir repository
-    // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
-    // The group id is ignored when searching -- in this case, it is "blank"
-    // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
-
-    // For more info:
-    // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
-    // http://www.gradle.org/docs/current/userguide/dependency_management.html
-
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-
+    // Optional integration targets. These are compile-time only; the mixin plugin skips anything
+    // whose target mod is not installed at runtime.
+    compileOnly "maven.modrinth:atlasviewer:F4YBS0oA"
+    compileOnly "maven.modrinth:modernfix:bxqTIGhS"
+    compileOnly "maven.modrinth:apothic-attributes:64fZbLnj"
+    compileOnly "maven.modrinth:everlasting-abilities:ZwiE8QX3"
+    compileOnly "maven.modrinth:re-avaritia:RN6Eu9Y3"
+    compileOnly "maven.modrinth:dynamictrees:G4uJ0UA0"
+    compileOnly "maven.modrinth:dynamictreesplus:LX5fWOvU"
+    compileOnly "maven.modrinth:item-collectors:V19vXCQ0"
+    compileOnly "maven.modrinth:supermartijn642s-core-lib:Bmsxj5pY"
+    compileOnly "maven.modrinth:supermartijn642s-config-lib:qKL9jM75"
+    compileOnly "curse.maven:better-cubic-chunks-1730932:9966001"
+    localRuntime "curse.maven:better-cubic-chunks-1730932:9966001"
+    // API for the optional MixinSquared canceller that keeps C2ME's chunk-system rewrite out
+    // of cubic dimensions. MixinSquared is only present when a mod such as C2ME bundles it.
+    compileOnly "com.github.bawnorton.mixinsquared:mixinsquared-common:0.3.7-beta.1"
+    compileOnly "curse.maven:ftb-library-forge-404465:9650381"
+    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:19.76.1.484"
 }
 
-// This block of code expands all declared replace properties in the specified resource targets.
-// A missing property will result in an error. Properties are expanded using ${} Groovy notation.
-// When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
-// See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
-tasks.named('processResources', ProcessResources).configure {
-    var replaceProperties = [minecraft_version   : minecraft_version, minecraft_version_range: minecraft_version_range,
-                             forge_version       : forge_version, forge_version_range: forge_version_range,
-                             loader_version_range: loader_version_range,
-                             mod_id              : mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-                             mod_authors         : mod_authors, mod_description: mod_description,]
-
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+    ]
     inputs.properties replaceProperties
 
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties + [project: project]
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
     }
 }
 
-// Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
     manifest {
-        attributes(["Specification-Title"     : mod_id,
-                    "Specification-Vendor"    : mod_authors,
-                    "Specification-Version"   : "1", // We are version 1 of ourselves
-                    "Implementation-Title"    : project.name,
-                    "Implementation-Version"  : project.jar.archiveVersion,
-                    "Implementation-Vendor"   : mod_authors,
-                    "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")])
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
     }
-
-    // packageMixinRefmap runs after compileJava, once the annotation processor
-    // has written the refmap. Putting the file in this copy spec directly made
-    // Gradle look for it while resolving :jar, before that compile.
-    dependsOn 'packageMixinRefmap'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from(layout.buildDirectory.dir('generated/mixin-refmap'))
-
-    // This is the preferred method to reobfuscate your jar file
-    finalizedBy 'reobfJar'
-}
-
-// MixinGradle deletes the refmap at the start of compileJava and writes it back
-// only when the annotation processor runs. That file is not a compile output, so
-// an up-to-date compile left the production jar without it and accessors looked
-// up official names. Copy.from of a missing file is NO-SOURCE, which hid the gap.
-def mixinRefmap = layout.buildDirectory.file("tmp/compileJava/${mod_id}.refmap.json")
-def packagedMixinRefmap = layout.buildDirectory.file("generated/mixin-refmap/${mod_id}.refmap.json")
-
-afterEvaluate {
-    tasks.named('compileJava', JavaCompile).configure {
-        outputs.file(mixinRefmap)
-        doLast {
-            if (!mixinRefmap.get().asFile.isFile()) {
-                throw new GradleException("Mixin annotation processor did not write ${mixinRefmap.get().asFile}")
-            }
-        }
-    }
-}
-
-tasks.register('packageMixinRefmap') {
-    dependsOn 'compileJava'
-    inputs.file(mixinRefmap)
-    outputs.file(packagedMixinRefmap)
-    doLast {
-        def source = mixinRefmap.get().asFile
-        def dest = packagedMixinRefmap.get().asFile
-        dest.parentFile.mkdirs()
-        java.nio.file.Files.copy(source.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-    }
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    options.encoding = 'UTF-8'
     options.incremental = false
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
 }

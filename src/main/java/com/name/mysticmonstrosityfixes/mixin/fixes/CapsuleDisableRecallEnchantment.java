@@ -1,17 +1,21 @@
 package com.name.mysticmonstrosityfixes.mixin.fixes;
 
-import capsule.enchantments.RecallEnchant;
-import net.minecraftforge.event.TickEvent;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(RecallEnchant.class)
+/**
+ * Capsule's recall enchantment scans inventories on every world tick and is a known lag source.
+ * Cancelling its tick handler keeps the enchantment data intact but stops the scan.
+ */
+@Pseudo
+@Mixin(targets = "capsule.enchantments.RecallEnchant", remap = false)
 public class CapsuleDisableRecallEnchantment {
-    /**
-     * @author ton185
-     * @reason disable the recall enchantment as it causes lag
-     */
-    @Overwrite(remap = false)
-    public static void onWorldTickEvent(TickEvent.LevelTickEvent wte) {
+
+    @Inject(method = "onWorldTickEvent", at = @At("HEAD"), cancellable = true, remap = false)
+    private static void mysticmonstrosityfixes$disableRecallTick(CallbackInfo callback) {
+        callback.cancel();
     }
 }

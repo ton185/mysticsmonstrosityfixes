@@ -12,11 +12,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.client.gui.overlay.GuiOverlayManager;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.client.gui.overlay.NamedGuiOverlay;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 
 import java.lang.reflect.Field;
@@ -105,7 +101,8 @@ public final class MultiplayerSessionLeakCleanup {
     private static final String IMMERSIVE_HOTBAR_CONTROLLER_INSTANCE = "HUD";
     private static final String NUCLEARCRAFT_TOOLTIP_HANDLER = "igentuman.nc.handler.event.client.TooltipHandler";
     private static final String NUCLEARCRAFT_PROCESSED_EVENT = "processedEvent";
-    private static final String ITEM_TOOLTIP_EVENT = "net.minecraftforge.event.entity.player.ItemTooltipEvent";
+    private static final String ITEM_TOOLTIP_EVENT = "net.neoforged.neoforge.event.entity.player.ItemTooltipEvent";
+    private static final String LEGACY_ITEM_TOOLTIP_EVENT = "net.minecraftforge.event.entity.player.ItemTooltipEvent";
     private static final String MOWZIES_GECKO_FIRST_PERSON_RENDERER = "com.bobmowzie.mowziesmobs.client.render.entity.player.GeckoFirstPersonRenderer";
     private static final String MOWZIES_GECKO_FIRST_PERSON = "GECKO_PLAYER_FIRST_PERSON";
     private static final String MOWZIES_GECKO_FIRST_PERSON_TYPE = "com.bobmowzie.mowziesmobs.client.render.entity.player.GeckoPlayer$GeckoPlayerFirstPerson";
@@ -743,8 +740,7 @@ public final class MultiplayerSessionLeakCleanup {
         }
         try {
             final Field field = LivingEntity.class.getDeclaredField(COO_IAF_ENTITY_DATA);
-            if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())
-                    || !LazyOptional.class.isAssignableFrom(field.getType())) {
+            if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) {
                 cooIafEntityDataUnavailable = true;
                 return null;
             }
@@ -883,40 +879,81 @@ public final class MultiplayerSessionLeakCleanup {
         }
     }
 
+    /**
+     * Clears level and player fields that optional HUD layers keep on their own instances. NeoForge
+     * 1.21.1 replaced the named overlay manager with {@code GuiLayerManager}, which keeps its layers
+     * in a private list, so the layer instances are reached reflectively.
+     */
     private static void clearHudOverlayLevelCaches() {
 
-        final Iterable<NamedGuiOverlay> overlays = GuiOverlayManager.getOverlays();
-        if (overlays == null) {
+        final Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.gui == null) {
             return;
         }
-        for (NamedGuiOverlay named : overlays) {
-            final IGuiOverlay overlay = named.overlay();
-            if (overlay == null) {
-                continue;
+        try {
+            final Field managerField = findField(minecraft.gui.getClass(), "layerManager");
+            if (managerField == null) {
+                return;
             }
-            for (Class<?> type = overlay.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
-                for (Field field : type.getDeclaredFields()) {
-                    if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) {
+            managerField.setAccessible(true);
+            final Object manager = managerField.get(minecraft.gui);
+            if (manager == null) {
+                return;
+            }
+            final Field layersField = findField(manager.getClass(), "layers");
+            if (layersField == null) {
+                return;
+            }
+            layersField.setAccessible(true);
+            if (!(layersField.get(manager) instanceof Iterable<?> namedLayers)) {
+                return;
+            }
+            for (Object named : namedLayers) {
+                final Object overlay = layerInstance(named);
+                if (overlay != null) {
+                    clearOverlayLevelFields(overlay);
+                }
+            }
+        } catch (Exception | LinkageError exception) {
+            LOGGER.debug("Could not clear HUD layer level caches", exception);
+        }
+    }
+
+    private static Object layerInstance(Object named) {
+
+        try {
+            final Method layer = named.getClass().getMethod("layer");
+            layer.setAccessible(true);
+            return layer.invoke(named);
+        } catch (Exception | LinkageError exception) {
+            return null;
+        }
+    }
+
+    private static void clearOverlayLevelFields(Object overlay) {
+
+        for (Class<?> type = overlay.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) {
+                    continue;
+                }
+                final boolean levelField = Level.class.isAssignableFrom(field.getType());
+                final boolean playerField = Player.class.isAssignableFrom(field.getType());
+                if (!levelField && !playerField) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    final Object value = field.get(overlay);
+                    if (levelField && !(value instanceof ClientLevel)) {
                         continue;
                     }
-                    final boolean levelField = Level.class.isAssignableFrom(field.getType());
-                    final boolean playerField = Player.class.isAssignableFrom(field.getType());
-                    if (!levelField && !playerField) {
+                    if (playerField && !(value instanceof Player)) {
                         continue;
                     }
-                    try {
-                        field.setAccessible(true);
-                        final Object value = field.get(overlay);
-                        if (levelField && !(value instanceof ClientLevel)) {
-                            continue;
-                        }
-                        if (playerField && !(value instanceof Player)) {
-                            continue;
-                        }
-                        field.set(overlay, null);
-                    } catch (Exception | LinkageError exception) {
-                        LOGGER.debug("Could not clear HUD overlay field {}.{}", type.getName(), field.getName(), exception);
-                    }
+                    field.set(overlay, null);
+                } catch (Exception | LinkageError exception) {
+                    LOGGER.debug("Could not clear HUD layer field {}.{}", type.getName(), field.getName(), exception);
                 }
             }
         }
@@ -1092,7 +1129,8 @@ public final class MultiplayerSessionLeakCleanup {
             final Class<?> handler = Class.forName(NUCLEARCRAFT_TOOLTIP_HANDLER, false, MultiplayerSessionLeakCleanup.class.getClassLoader());
             final Field event = handler.getDeclaredField(NUCLEARCRAFT_PROCESSED_EVENT);
             if (!Modifier.isStatic(event.getModifiers()) || Modifier.isFinal(event.getModifiers())
-                    || !ITEM_TOOLTIP_EVENT.equals(event.getType().getName())) {
+                    || !(ITEM_TOOLTIP_EVENT.equals(event.getType().getName())
+                    || LEGACY_ITEM_TOOLTIP_EVENT.equals(event.getType().getName()))) {
                 nuclearCraftTooltipUnavailable = true;
                 return null;
             }

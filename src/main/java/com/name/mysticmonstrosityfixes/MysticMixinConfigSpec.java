@@ -1,15 +1,15 @@
 package com.name.mysticmonstrosityfixes;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.Map;
 
 public final class MysticMixinConfigSpec {
 
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec SPEC;
 
     static {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         for (Map.Entry<String, Boolean> entry : MysticMixinConfig.defaults().entrySet()) {
             String key = entry.getKey();
             builder.comment(MysticMixinConfig.comment(key))

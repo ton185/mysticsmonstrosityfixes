@@ -1,22 +1,23 @@
 package com.name.mysticmonstrosityfixes.mixin.fixes;
 
-import net.soulsweaponry.util.WeaponUtil;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin(WeaponUtil.class)
+@Pseudo
+@Mixin(targets = "net.soulsweaponry.util.WeaponUtil", remap = false)
 public class MixinSoulslikeWeaponryLoadCheck {
-    @Shadow
+    @Shadow(remap = false)
     public static boolean isModLoaded(String modId) {
         throw new UnsupportedOperationException("Implemented via mixin");
     }
 
     @Unique
-    private static boolean mystics_monstrosity_fixes$isFightModLoaded = false;
+    private static boolean mysticmonstrosityfixes$isFightModLoaded = false;
     @Unique
-    private static boolean mystics_monstrosity_fixes$isFightModCached = false;
+    private static boolean mysticmonstrosityfixes$isFightModCached = false;
 
     /**
      * @author ton185
@@ -24,8 +25,8 @@ public class MixinSoulslikeWeaponryLoadCheck {
      */
     @Overwrite(remap = false)
     public static boolean isFightModLoaded() {
-        if (mystics_monstrosity_fixes$isFightModCached) return mystics_monstrosity_fixes$isFightModLoaded;
-        mystics_monstrosity_fixes$isFightModCached = true;
-        return mystics_monstrosity_fixes$isFightModLoaded = isModLoaded("bettercombat") || isModLoaded("epicfight");
+        if (mysticmonstrosityfixes$isFightModCached) return mysticmonstrosityfixes$isFightModLoaded;
+        mysticmonstrosityfixes$isFightModCached = true;
+        return mysticmonstrosityfixes$isFightModLoaded = isModLoaded("bettercombat") || isModLoaded("epicfight");
     }
 }

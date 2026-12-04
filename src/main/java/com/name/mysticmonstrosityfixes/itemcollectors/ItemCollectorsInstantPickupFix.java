@@ -4,19 +4,19 @@ import com.supermartijn642.itemcollectors.CollectorBlockEntity;
 import com.supermartijn642.itemcollectors.ItemCollectorsConfig;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,8 +48,8 @@ public final class ItemCollectorsInstantPickupFix {
         if (original.isEmpty()) {
             return;
         }
-        CompoundTag data = itemEntity.getPersistentData();
-        if (data.contains("PreventRemoteMovement") && !data.contains("AllowMachineRemoteMovement")) {
+        CustomData data = original.get(DataComponents.CUSTOM_DATA);
+        if (data != null && data.contains("PreventRemoteMovement") && !data.contains("AllowMachineRemoteMovement")) {
             return;
         }
 
@@ -70,7 +70,7 @@ public final class ItemCollectorsInstantPickupFix {
             if (!access.mysticmonstrosityfixes$matchesFilter(original)) {
                 continue;
             }
-            BlockPos pos = entry.collector().getBlockPos();
+            var pos = entry.collector().getBlockPos();
             double dx = itemPos.x - (pos.getX() + 0.5);
             double dy = itemPos.y - (pos.getY() + 0.5);
             double dz = itemPos.z - (pos.getZ() + 0.5);
@@ -110,11 +110,7 @@ public final class ItemCollectorsInstantPickupFix {
     }
 
     private static List<CollectorEntry> collectorsNear(Level level, ItemEntity entity) {
-        Cache cache = CACHES.get(level);
-        if (cache == null) {
-            cache = new Cache();
-            CACHES.put(level, cache);
-        }
+        Cache cache = CACHES.computeIfAbsent(level, ignored -> new Cache());
         long tick = level.getGameTime();
         if (cache.tick != tick) {
             cache.tick = tick;

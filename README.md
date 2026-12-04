@@ -1,12 +1,83 @@
 # Mystic's  Fixes
 Some fixes originally for Mystic's Monstrosity modpack
 
+## 1.21.1 NeoForge port
+
+This branch targets Minecraft 1.21.1 on NeoForge 21.1.268. The core infrastructure, the vanilla
+fixes, the Atlas downscaling and AtlasViewer mip suites, the resource-cache experimental mixin, and
+the integrations below have been ported to the 1.21.1 APIs:
+
+- Atlas downscaling, AtlasViewer mip levels, and the VRAM F3 line
+- Client reconnect/level/resource-reload leak cleanup
+- Experience orb single-award and int-value persistence
+- Remove-all-effects CME fix, Aether/vanilla game-event listener CME fix
+- Placeable Plants soil rules
+- Avaritia shapeless/catalyst recipe matching
+- Everlasting Abilities permanent attribute modifiers and the uncap tweaks
+- Apothic Attributes number formatting
+- Dynamic Trees Plus huge-mushroom rot
+- AtlasViewer, ModernFix bake-event iteration, FTB Library/JEI, Item Collectors, Capsule recall lag,
+  Jade enum plugins, Mahou Tsukai shader double-close, Minecontrollers skull registration, Krypton
+  VarInt size, FLib potion merge, Blood Magic Curios null check, BielGG weapon-slot and recursion
+  fixes, GUI Scale Additions click fix, Soulslike Weaponry load check, and the Enchantment Level
+  Break anvil tweak
+- Better Cubic Chunks' layered Cubic preset generation band. The 0.1.9 data only generates
+  Y -320..2367, while its own biome layers and noise settings describe an underdeep, a magma sea,
+  caverns and sky islands from Y -16384..3584. The fix restores that full range, so the deep,
+  cavern and sky biomes actually get terrain. Heightmap decoration now uses the cube being
+  decorated, the surface climate sampler is cached instead of allocated per biome lookup, and
+  `/locate biome` validates a bounded set of columns instead of freezing the server. Cubes are
+  burst-sent after a teleport or fast flight, cubic column sending is no longer clamped to a
+  handful of columns per tick, and Unclaimed Chunks Regenerator is stopped from wiping only the
+  vanilla half of a cubic column
+
+### Cubic compatibility with large packs
+
+The layered Cubic preset replaces the chunk scheduler's column generation with BCC's cube
+scheduler. Mods that replace the same scheduler need a few guards:
+
+- **C2ME** is the main conflict. BCC's density-function support can use C2ME's DFC compiler, but
+  C2ME's rewritten chunk system, notickvd, scheduling, chunk I/O and threaded-lighting modules own
+  the same `ChunkHolder` tickets and unload decisions. When MixinSquared (bundled by C2ME) is
+  present and Better Cubic Chunks is installed, this mod disables those C2ME modules and leaves
+  the DFC, aquifer and worldgen optimizations enabled. Start the JVM with
+  `-Dmysticmonstrosityfixes.keepC2MEChunkSystem=true` to opt out.
+- **Chunk Sending** clamps player column sending to 15 columns per tick. Cubic dimensions need
+  columns before their cubes can be sent, so the cubic path uses a 64-column budget.
+- **Unclaimed Chunks Regenerator** deletes vanilla column data but cannot delete BCC's separate
+  cube storage. Its queue processor now skips cubic dimensions, so it cannot leave a freshly
+  generated column sitting on top of stale cubes.
+- **Terralith, TerraFusion and similar terrain replacers** patch the vanilla `minecraft:overworld`
+  noise settings or surface rules. The Cubic preset ships its own `bettercubicchunks:cubic_overworld`
+  settings, so their custom terrain shape and surface rules do not carry over even though their
+  biomes can appear through the overworld biome preset. Use `bettercubicchunks:cubic_default` if
+  you want vanilla-shaped terrain, or remove those terrain replacers for a layered Cubic world.
+  TerraBlender biome mods (Biomes O' Plenty, Oh The Biomes We've Gone, Mystic's Biomes,
+  Bibliobiomes) are the supported path and fill the surface layer.
+- **Smoothchunk, Chunk Sending, FTB Chunks and ModernFix** do not need to be removed; they only
+  touch column lifetime, packet batching or client rendering. BCC's own cube storage is separate.
+
+### Cubic lighting fixes
+
+BCC marks a cube lit as soon as its light task finishes, but the light engine can still have no
+sky-light layer for that cube. The client trusts server sky light in cubic dimensions, so the cube
+arrives dark. The fix fills the open-sky part of such a cube from its highest solid block (and the
+column's sky source), queues the layer, and sends a fallback layer in the cube payload if the
+server still had none when the packet was built. Sky islands, high platforms and newly loaded
+open-sky cubes now arrive lit; caves under the surface stay dark. Block light and existing
+non-empty server layers are left alone.
+
+Mod-specific fixes whose 1.21.1 target mods do not exist yet, or whose internals changed too much
+for a safe port, are kept for reference under `src/unported/java` and are not compiled. The mixin
+plugin skips every optional target that is absent, so a pack without those mods still starts
+normally. Options for unported fixes remain in the config file as reserved keys.
+
 ## What?
 Basically just a collection of hacky fixes or small changes to other mods, either for compatibility or to fix crashes that we decided to release to the public now.
 
 ## Mixin Config
 
-Options live in `config/mysticmonstrosityfixes-common.toml`, which is a standard Forge config and can be edited in-game with a config screen mod. Each mixin has its own snake_case key under `[mixin.fixes]` unless it only works as part of a set; the generated file lists every option. `[mixin.experimental] enabled` starts false, so the experimental mixins stay off until it is set to true. `[mixin.tweaks] enabled` also starts false and gates every tweak. Mixins that have to stay enabled together share one key: `mixin.fixes.avaritia_recipe_lookup_hang`, `mixin.fixes.atlasviewer_mip_levels`, `mixin.fixes.bielgg_weapon_spell_slots`, `mixin.fixes.botany_pot_lookup`, `mixin.fixes.dimension_id`, `mixin.fixes.faktocraft_covers`, `mixin.fixes.fastrecipes_condition_context`, `mixin.fixes.flib_potion_effect_race`, `mixin.fixes.full_mob_effect_amplifier`, `mixin.fixes.huge_mushroom`, `mixin.fixes.illage_projectile_category`, `mixin.fixes.immersive_convergence`, `mixin.fixes.modernfix_bake_event_iteration`, `mixin.fixes.resource_reload_leak`, `mixin.fixes.voltex_covers`, `mixin.experimental.bootcache`, and `mixin.experimental.blockatlas`. For example, `mixin.fixes.gui_scale_click=false` disables only that fix. Mixin changes take effect on the next game restart. Existing `mysticmonstrosityfixes.properties` files are migrated automatically. The mixin classes are split across `mixin/fixes`, `mixin/experimental`, and `mixin/tweaks`.
+Options live in `config/mysticmonstrosityfixes-common.toml`, which is a standard NeoForge config and can be edited in-game with a config screen mod. Each mixin has its own snake_case key under `[mixin.fixes]` unless it only works as part of a set; the generated file lists every option. `[mixin.experimental] enabled` starts false, so the experimental mixins stay off until it is set to true. `[mixin.tweaks] enabled` also starts false and gates every tweak. Mixins that have to stay enabled together share one key: `mixin.fixes.avaritia_recipe_lookup_hang`, `mixin.fixes.atlasviewer_mip_levels`, `mixin.fixes.bielgg_weapon_spell_slots`, `mixin.fixes.botany_pot_lookup`, `mixin.fixes.dimension_id`, `mixin.fixes.faktocraft_covers`, `mixin.fixes.fastrecipes_condition_context`, `mixin.fixes.flib_potion_effect_race`, `mixin.fixes.full_mob_effect_amplifier`, `mixin.fixes.huge_mushroom`, `mixin.fixes.illage_projectile_category`, `mixin.fixes.immersive_convergence`, `mixin.fixes.modernfix_bake_event_iteration`, `mixin.fixes.resource_reload_leak`, `mixin.fixes.voltex_covers`, `mixin.experimental.bootcache`, and `mixin.experimental.blockatlas`. For example, `mixin.fixes.gui_scale_click=false` disables only that fix. Mixin changes take effect on the next game restart. Existing `mysticmonstrosityfixes.properties` files are migrated automatically. The mixin classes are split across `mixin/fixes`, `mixin/experimental`, and `mixin/tweaks`.
 
 ### Fixes
 
@@ -65,6 +136,18 @@ Options live in `config/mysticmonstrosityfixes-common.toml`, which is a standard
 - Keep Fusion connected textures on the right tile. Paging replaces the block-atlas stitch, which skipped the swap from each sheet placeholder to its tiles and the step that attaches connection rules. Those tiles are expanded before the pages are packed, and the connection sprites are built on the page each tile was given. Dawn of Time masonry and Crystalix stained glass use that path. The atlas cache still does not save a sheet corner in place of a tile [[pages](src/main/java/com/name/mysticmonstrosityfixes/BlockAtlasPages.java), [cache](src/main/java/com/name/mysticmonstrosityfixes/BlockAtlasPageCache.java)]
 - Keep a Tinkers' Construct potion visible in a JEI fluid slot, and stop the sprite finder stack overflow. JEI binds the block atlas and draws that slot with {@code position_tex_color}, which discarded the sample once U left the page-0 texture. The sprite finder split forever on sprites whose U was already on a later page [[shader patch](src/main/java/com/name/mysticmonstrosityfixes/BlockAtlasShaderPatch.java), [sprite finder](src/main/java/com/name/mysticmonstrosityfixes/mixin/experimental/blockatlas/SpriteFinderPageMixin.java)]
 - Fix a crash in Spice of Life: Carrot Edition when the food blacklist list is null [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/SoLCarrotFoodsNullFix.java)]
+- Restore Better Cubic Chunks' layered Cubic preset. Its data declares underdeep, magma, cavern,
+  surface and sky biome layers across Y -16384..3584, but its generation band only covered Y
+  -320..2367, so the underdeep, magma, cavern and sky biomes never received terrain and the sky
+  islands at roughly Y 2700 could not generate. The band now uses the full dimension range with the
+  lava floor at Y -2560, matching its `magma_depths` layer. The surface layer is also sampled with
+  depth zero, so the vanilla overworld biome preset selects normal surface land/ocean biomes
+  instead of underground parameters. Features placed by a heightmap now use the current cube
+  window instead of the normal surface column, so sky and cavern decorations are not sent to the
+  surface layer. `/locate biome` also snaps its result to actual generated terrain instead of the
+  biome-layer boundary. Teleports and fast flight switch the cube sender into its burst mode, and
+  cubic columns get a 64-per-tick budget instead of Chunk Sending's 15
+  [[band](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksCubicBandFix.java), [surface biomes](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksSurfaceBiomeFix.java), [heightmaps](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksHeightmapFix.java), [locate](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksLocateFix.java), [burst](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksBurstFix.java), [column speed](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksColumnSendSpeedFix.java), [chunk regen](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/UnclaimedChunkRegenCubicFix.java)]
 - Show a VRAM usage line on the F3 debug screen, directly below the heap allocation lines. Windows reads the GPU Adapter Memory performance counters for any vendor and takes the total from the display driver's 64-bit registry entry; macOS reads the IOAccelerator statistics, using Apple Silicon's unified-memory counters and physical memory as the total; other systems use the OpenGL memory-info extensions and DRM sysfs. The line is omitted when no source can read the values [[debug line](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/DebugScreenVramLineFix.java), [reader](src/main/java/com/name/mysticmonstrosityfixes/vram_usage/VramUsage.java), [Windows](src/main/java/com/name/mysticmonstrosityfixes/vram_usage/WindowsVram.java), [macOS](src/main/java/com/name/mysticmonstrosityfixes/vram_usage/MacVram.java)]
 
 ## Tweaks

@@ -65,11 +65,8 @@ public abstract class AtlasViewerMipLevelsFix {
         );
     }
 
-    public void removed() {
-        AtlasMipLevels.onViewerClosed();
-    }
-
-    public void m_7861_() {
+    @Inject(method = "removed", at = @At("HEAD"))
+    private void mmf$onViewerClosed(CallbackInfo ci) {
         AtlasMipLevels.onViewerClosed();
     }
 }

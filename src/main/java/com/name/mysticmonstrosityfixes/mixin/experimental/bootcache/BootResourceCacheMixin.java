@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
@@ -127,15 +128,18 @@ public abstract class BootResourceCacheMixin {
 
     private String mysticmonstrosityfixes$stamp() {
         String packId = ((PackResources) (Object) this).packId();
-        if ((Object) this instanceof FilePackResources) {
-            File file = ((FilePackResourcesAccessor) (Object) this).mysticmonstrosityfixes$file();
+        if ((Object) this instanceof FilePackResources filePack) {
+            File file = zipFile(filePack);
+            if (file == null) {
+                return BootResourceCache.packStamp(packId, "zip");
+            }
             if (BootResourceCache.worldOwned(file.getAbsolutePath())) {
                 return null;
             }
             return BootResourceCache.packStamp(packId, file.length() + ":" + file.lastModified());
         }
-        if ((Object) this instanceof PathPackResources) {
-            Path root = ((PathPackResourcesAccessor) (Object) this).mysticmonstrosityfixes$root();
+        if ((Object) this instanceof PathPackResources pathPack) {
+            Path root = ((PathPackResourcesAccessor) pathPack).mysticmonstrosityfixes$root();
             if (BootResourceCache.worldOwned(root.toAbsolutePath().toString())) {
                 return null;
             }
@@ -148,5 +152,18 @@ public abstract class BootResourceCacheMixin {
             return BootResourceCache.packStamp(packId, root.toAbsolutePath().normalize() + ":" + modified);
         }
         return BootResourceCache.packStamp(packId, "vanilla");
+    }
+
+    private static File zipFile(FilePackResources pack) {
+        try {
+            Field access = FilePackResources.class.getDeclaredField("zipFileAccess");
+            access.setAccessible(true);
+            Object shared = access.get(pack);
+            Field file = shared.getClass().getDeclaredField("file");
+            file.setAccessible(true);
+            return (File) file.get(shared);
+        } catch (ReflectiveOperationException exception) {
+            return null;
+        }
     }
 }

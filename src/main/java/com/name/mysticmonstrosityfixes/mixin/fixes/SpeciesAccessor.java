@@ -1,6 +1,6 @@
 package com.name.mysticmonstrosityfixes.mixin.fixes;
 
-import com.ferreusveritas.dynamictrees.tree.species.Species;
+import com.dtteam.dynamictrees.tree.species.Species;
 import net.minecraft.core.Direction;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;

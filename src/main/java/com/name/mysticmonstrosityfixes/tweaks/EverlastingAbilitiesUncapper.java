@@ -2,6 +2,7 @@ package com.name.mysticmonstrosityfixes.tweaks;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import org.cyclops.everlastingabilities.ability.AbilityTypeAttributeModifier;
 import org.cyclops.everlastingabilities.api.IAbilityType;
@@ -19,6 +20,7 @@ public final class EverlastingAbilitiesUncapper {
     private static final String RESISTANCE_TRANSLATION_KEY = "ability.everlastingabilities.resistance";
     private static final String LEVEL_TRANSLATION_KEY = "general.everlastingabilities.level";
     private static final String UNCAPPED_LEVEL_TRANSLATION_KEY = "general.mysticmonstrosityfixes.level";
+    private static final String MODIFIER_NAMESPACE = "everlastingabilities";
 
     private EverlastingAbilitiesUncapper() {
     }
@@ -43,12 +45,21 @@ public final class EverlastingAbilitiesUncapper {
         AttributeModifier modifier = modifiers.get(level);
         if (modifier == null && isUncapped(abilityType)) {
             modifier = new AttributeModifier(
-                    "everlastingabilities:modifier_" + abilityType.getTranslationKey() + "_" + level,
+                    modifierId(abilityType.getTranslationKey() + "_" + level),
                     abilityType.getAmountFactor() * level,
                     abilityType.getOperation());
             modifiers.put(level, modifier);
         }
         return modifier;
+    }
+
+    public static String modifierPrefix(String translationKey) {
+        return MODIFIER_NAMESPACE + ":modifier_" + translationKey + "_";
+    }
+
+    private static ResourceLocation modifierId(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MODIFIER_NAMESPACE,
+                ("modifier_" + path).toLowerCase(java.util.Locale.ROOT).replace(':', '_'));
     }
 
     /**

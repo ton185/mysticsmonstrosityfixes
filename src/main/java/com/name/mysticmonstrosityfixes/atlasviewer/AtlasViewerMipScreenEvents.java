@@ -6,8 +6,8 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.slf4j.Logger;
 import xfacthd.atlasviewer.client.mixin.AccessorTextureAtlas;
 import xfacthd.atlasviewer.client.screen.AtlasScreen;
@@ -80,18 +80,18 @@ public final class AtlasViewerMipScreenEvents {
         }
         if (mipLevel <= 0) {
             AtlasMipLevels.onLevelZero(screen);
-            AtlasMipLevels.resetMaxLevel(state.atlas, access.getMipLevel());
+            AtlasMipLevels.resetMaxLevel(state.atlas, access.atlasviewer$getMipLevel());
             return;
         }
         AtlasMipLevels.prepare(
                 state.atlas,
                 mipLevel,
-                access.getWidth(),
-                access.getHeight(),
-                access.getMipLevel(),
+                access.atlasviewer$getWidth(),
+                access.atlasviewer$getHeight(),
+                access.atlasviewer$getMipLevel(),
                 true,
                 screen,
-                access.getTexturesByName()
+                access.atlasviewer$getTexturesByName()
         );
     }
 
@@ -114,8 +114,8 @@ public final class AtlasViewerMipScreenEvents {
     }
 
     private static int atlasMipLimit(TextureAtlas atlas, AccessorTextureAtlas access) {
-        Map<ResourceLocation, TextureAtlasSprite> sprites = access.getTexturesByName();
-        int mip = access.getMipLevel();
+        Map<ResourceLocation, TextureAtlasSprite> sprites = access.atlasviewer$getTexturesByName();
+        int mip = access.atlasviewer$getMipLevel();
         if (atlas != cachedAtlas || sprites != cachedSprites || mip != cachedMip) {
             cachedAtlas = atlas;
             cachedSprites = sprites;
@@ -130,7 +130,7 @@ public final class AtlasViewerMipScreenEvents {
         ScreenState state = screenState(event.getScreen());
         if (state != null && state.atlas != null) {
             AccessorTextureAtlas access = (AccessorTextureAtlas) state.atlas;
-            AtlasMipLevels.resetMaxLevel(state.atlas, access.getMipLevel());
+            AtlasMipLevels.resetMaxLevel(state.atlas, access.atlasviewer$getMipLevel());
         }
     }
 

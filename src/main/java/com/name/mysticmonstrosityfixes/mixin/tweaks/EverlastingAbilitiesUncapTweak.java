@@ -37,7 +37,7 @@ public abstract class EverlastingAbilitiesUncapTweak {
     )
     private int mysticmonstrosityfixes$clampTotal(int sum, int max, Ability ability) {
         long total = (long) ((DefaultMutableAbilityStore) (Object) this)
-                .getAbility(ability.getAbilityType()).getLevel() + ability.getLevel();
+                .getAbility(ability.getAbilityTypeHolder()).getLevel() + ability.getLevel();
         return (int) Math.min(total, (long) max);
     }
 }

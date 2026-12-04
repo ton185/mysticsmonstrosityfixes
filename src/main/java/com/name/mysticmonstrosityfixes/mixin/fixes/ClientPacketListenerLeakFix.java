@@ -3,7 +3,6 @@ package com.name.mysticmonstrosityfixes.mixin.fixes;
 import com.name.mysticmonstrosityfixes.leaks.MultiplayerSessionLeakCleanup;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraftforge.common.crafting.conditions.ICondition;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -15,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Releases the recipe graph owned by a closing client connection.
  * <p>
- * A {@code ClientPacketListener} owns a full {@link RecipeManager}; in this pack FastSuite replaces
+ * A {@link ClientPacketListener} owns a full {@link RecipeManager}; in this pack FastSuite replaces
  * it with an {@code AuxRecipeManager} that also caches per-type recipe lists. With roughly 50k
  * recipes per session that graph is close to a gigabyte. Vanilla normally lets the whole listener
  * become garbage, so the recipes go with it. Several mods in this pack instead keep the old
@@ -44,7 +43,7 @@ public abstract class ClientPacketListenerLeakFix {
 
         // close() runs for every connection: once per disconnect/rejoin. Each session owns a new
         // ClientPacketListener and RecipeManager, so this replacement has to happen every time.
-        this.recipeManager = new RecipeManager(ICondition.IContext.EMPTY);
+        this.recipeManager = new RecipeManager(((ClientPacketListener) (Object) this).registryAccess());
         MultiplayerSessionLeakCleanup.onConnectionClosed();
     }
 }
