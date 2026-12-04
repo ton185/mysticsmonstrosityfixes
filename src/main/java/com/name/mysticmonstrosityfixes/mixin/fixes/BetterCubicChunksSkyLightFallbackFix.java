@@ -67,7 +67,20 @@ public class BetterCubicChunksSkyLightFallbackFix {
                     continue;
                 }
 
-                int source = sources.getLowestSourceY(x, z);
+                if (globalTop != Integer.MIN_VALUE && globalTop <= baseY) {
+                    // The highest occluder is below this cube, so every block in the column is
+                    // open sky. Skip the per-block scan; this is the common case above terrain.
+                    for (int y = 0; y < 16; y++) {
+                        layer.set(x, y, z, 15);
+                        if (check == Long.MIN_VALUE) {
+                            check = pos.set(SectionPos.sectionToBlockCoord(column.getPos().x) + x, baseY + y,
+                                    SectionPos.sectionToBlockCoord(column.getPos().z) + z).asLong();
+                        }
+                    }
+                    continue;
+                }
+
+                int source = globalTop != Integer.MIN_VALUE ? globalTop : sources.getLowestSourceY(x, z);
                 if (source == Integer.MIN_VALUE) {
                     source = minY;
                 }

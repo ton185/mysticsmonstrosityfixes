@@ -112,7 +112,7 @@ public final class MysticMixinConfig {
                 "Log sprites downscaled by mixin.fixes.atlas_downscaling to logs/mmf_downscaled_atlas_sprites.txt with their resulting dimensions. Does nothing unless both mixin.fixes.atlas_downscaling and this option are enabled.");
         fix("mixin.fixes.atlasviewer_mip_levels",
                 "Let AtlasViewer's mip sliders go to each sprite's one-pixel mip level, including odd-sized sprites, and generate the missing mip levels on demand, releasing them when the slider returns to 0, the atlas is switched, or the screen is closed.",
-                "AtlasViewerMipLevelsFix", "AtlasTextureMipAccess", "AtlasMipUploadCleanupFix", "SpriteInfoScreenMipExportFix");
+                "AtlasViewerMipLevelsFix", "AtlasViewerScreenCloseFix", "AtlasTextureMipAccess", "AtlasMipUploadCleanupFix", "SpriteInfoScreenMipExportFix");
         fix("mixin.fixes.atmosphere_shader_compile",
                 "Rename Let There Be Atmosphere's reserved GLSL word \"packed\" so its sky shaders compile under EmberLens.",
                 "AtmosphereShaderCompileFix");

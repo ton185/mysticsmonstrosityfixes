@@ -84,7 +84,10 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "dev.fallingcloud.bettercubicchunks.net.CubeDataPayload"}),
             Map.entry("UnclaimedChunkRegenCubicFix", new String[]{
                     "com.agent.unclaimedchunkregen.engine.ChunkRegenEngine",
-                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"})
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("AtlasViewerScreenCloseFix", new String[]{
+                    "xfacthd.atlasviewer.client.screen.AtlasScreen",
+                    "xfacthd.atlasviewer.client.screen.SpriteInfoScreen"})
     );
 
     private String mixinPackage = "";

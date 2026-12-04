@@ -17,8 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>
  * Cubic dimensions need their columns promptly; the cube sender has its own budget. Use a higher
  * per-tick column budget for cubic levels only, after Chunk Sending's HEAD injection has run.
+ * The lower mixin priority makes this callback sit after Chunk Sending's clamp in the merged
+ * method, which is the order needed to replace the clamped value.
  */
-@Mixin(value = PlayerChunkSender.class, priority = 1100)
+@Mixin(value = PlayerChunkSender.class, priority = 900)
 public class BetterCubicChunksColumnSendSpeedFix {
 
     @Shadow

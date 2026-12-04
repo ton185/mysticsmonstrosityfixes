@@ -64,9 +64,4 @@ public abstract class AtlasViewerMipLevelsFix {
                 access.mmf$texturesByName()
         );
     }
-
-    @Inject(method = "removed", at = @At("HEAD"))
-    private void mmf$onViewerClosed(CallbackInfo ci) {
-        AtlasMipLevels.onViewerClosed();
-    }
 }

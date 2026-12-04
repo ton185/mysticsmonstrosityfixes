@@ -54,7 +54,21 @@ public class BetterCubicChunksLightPayloadFix {
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {
                 int top = state == null ? Integer.MIN_VALUE : state.occlusionHeight(x, z);
-                if (top == Integer.MIN_VALUE) {
+                if (top != Integer.MIN_VALUE) {
+                    if (top > baseY + 15) {
+                        // Solid ground is above this cube; it has no open-sky light.
+                        continue;
+                    }
+                    if (top <= baseY) {
+                        // The highest occluder is below this cube: fill the whole column without
+                        // scanning every block. This is the common case for sky islands.
+                        for (int y = 0; y < 16; y++) {
+                            layer.set(x, y, z, 15);
+                            filled++;
+                        }
+                        continue;
+                    }
+                } else {
                     top = sources.getLowestSourceY(x, z);
                     if (top == Integer.MIN_VALUE) {
                         top = minY;

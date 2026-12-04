@@ -55,6 +55,7 @@
     "AtlasMipUploadCleanupFix",
     "AtlasTextureMipAccess",
     "AtlasViewerMipLevelsFix",
+    "AtlasViewerScreenCloseFix",
     "AtmosphereShaderCompileFix",
     "ClientPacketListenerConnectionLeakFix",
     "ClientPacketListenerLeakFix",
