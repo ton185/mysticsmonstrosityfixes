@@ -76,7 +76,40 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "dev.fallingcloud.bettercubicchunks.server.gen.CubeGenRegion"}),
             Map.entry("BetterCubicChunksBurstFix", new String[]{
                     "dev.fallingcloud.bettercubicchunks.server.PlayerCubeSender"}),
+            Map.entry("BetterCubicChunksSurfaceScanFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.server.CubicServerLevel"}),
+            Map.entry("BetterCubicChunksSurfaceScanCapFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.worldgen.PreliminarySurface"}),
+            Map.entry("BetterCubicChunksUnloadRenderFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.client.ClientCubeHandler",
+                    "dev.fallingcloud.bettercubicchunks.config.BccConfig"}),
             Map.entry("BetterCubicChunksColumnSendSpeedFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("FTBEssentialsBackProbeFix", new String[]{
+                    "dev.ftb.mods.ftbessentials.commands.groups.TeleportingCommands"}),
+            Map.entry("CompassTeleportProbeFix", new String[]{
+                    "com.chaosthedude.explorerscompass.network.TeleportPacket",
+                    "com.chaosthedude.naturescompass.network.TeleportPacket"}),
+            Map.entry("FTBChunksMapTeleportProbeFix", new String[]{
+                    "dev.ftb.mods.ftbchunks.net.TeleportFromMapPacket"}),
+            Map.entry("FormationsStructurePlacementFix", new String[]{
+                    "com.supermartijn642.formations.structure.StructurePlacement",
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("MoogsStructureLiquidScanFix", new String[]{
+                    "com.finndog.moogs_structures.world.structures.GenericJigsawStructure",
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("ValhelsiaHeightScanFix", new String[]{
+                    "com.stal111.valhelsia_structures.common.world.structures.height.SpawnerRoomHeightProvider",
+                    "com.stal111.valhelsia_structures.common.world.structures.height.DeepSpawnerRoomHeightProvider",
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("RepurposedStructuresCubicSectionWriteFix", new String[]{
+                    "com.telepathicgrunt.repurposedstructures.world.processors.AirProcessor",
+                    "com.telepathicgrunt.repurposedstructures.world.processors.CloseOffAirSourcesProcessor",
+                    "com.telepathicgrunt.repurposedstructures.world.processors.CloseOffFluidSourcesProcessor",
+                    "dev.fallingcloud.bettercubicchunks.chunk.EmptyCubeSection"}),
+            Map.entry("CubicNearestStructureAnchorFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("CubicStructureGenerationWindowFix", new String[]{
                     "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
             Map.entry("BetterCubicChunksSkyLightFallbackFix", new String[]{
                     "dev.fallingcloud.bettercubicchunks.server.CubeApplier"}),
@@ -87,7 +120,29 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
             Map.entry("AtlasViewerScreenCloseFix", new String[]{
                     "xfacthd.atlasviewer.client.screen.AtlasScreen",
-                    "xfacthd.atlasviewer.client.screen.SpriteInfoScreen"})
+                    "xfacthd.atlasviewer.client.screen.SpriteInfoScreen"}),
+            Map.entry("OffgridBccCellGuardFix", new String[]{
+                    "dev.tazer.offgrid.world.Cells",
+                    "dev.fallingcloud.bettercubicchunks.chunk.LoadedCubes",
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("OffgridBccColumnSyncFix", new String[]{
+                    "dev.tazer.offgrid.world.OffgridEvents",
+                    "dev.fallingcloud.bettercubicchunks.server.CubicServerLevel"}),
+            Map.entry("OffgridBccLightSourceFix", new String[]{
+                    "dev.fallingcloud.bettercubicchunks.chunk.LoadedCubes",
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("OffgridBccServerGuardFix", new String[]{
+                    "dev.tazer.offgrid.world.OverlayTicker",
+                    "dev.fallingcloud.bettercubicchunks.chunk.LoadedCubes",
+                    "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
+            Map.entry("OffgridBccClientRenderFix", new String[]{
+                    "dev.tazer.offgrid.client.OverlayBlockEntities",
+                    "dev.fallingcloud.bettercubicchunks.client.ClientCubes"}),
+            Map.entry("OffgridBccClientTickFix", new String[]{
+                    "dev.tazer.offgrid.world.OverlayTicker",
+                    "dev.fallingcloud.bettercubicchunks.client.ClientCubes"}),
+            Map.entry("OffgridShapeNullGuardFix", new String[]{
+                    "dev.tazer.offgrid.Offgrid"})
     );
 
     private String mixinPackage = "";

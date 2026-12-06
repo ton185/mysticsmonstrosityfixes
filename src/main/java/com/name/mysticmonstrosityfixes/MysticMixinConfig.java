@@ -155,6 +155,18 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.ftb_library_null",
                 "Fix a crash in FTB Library's JEI integration when the JEI runtime is null.",
                 "FTBLibraryNullFix");
+        fix("mixin.fixes.ftb_essentials_rtp_fast_probe",
+                "Stop FTB Essentials' /rtp from generating a full chunk for every random candidate. Probe the noise column height instead and let the teleport generate only the destination chunk.",
+                "FTBEssentialsRtpProbeFix");
+        fix("mixin.fixes.ftb_essentials_back_probe_fast",
+                "Stop FTB Essentials' /back safety search from generating a chunk for every candidate in its 33x33 spiral; unloaded candidates are treated as open air and only the destination chunk is loaded.",
+                "FTBEssentialsBackProbeFix");
+        fix("mixin.fixes.compass_teleport_probe_fast",
+                "Stop Explorer's Compass and Nature's Compass teleport height scans from generating the destination chunk just to find a safe Y; use the noise-column surface for unloaded destinations.",
+                "CompassTeleportProbeFix");
+        fix("mixin.fixes.ftb_chunks_map_teleport_probe_fast",
+                "Stop FTB Chunks' map teleport from generating the destination chunk just to read its heightmap for an unknown Y; use the noise-column surface and let the teleport load the chunk.",
+                "FTBChunksMapTeleportProbeFix");
         fix("mixin.fixes.mahou_tsukai_shader_double_close",
                 "Close Mahou Tsukai's clip-shader uniform buffers once instead of double-freeing them.",
                 "MahouTsukaiShaderDoubleCloseFix");
@@ -178,6 +190,34 @@ public final class MysticMixinConfig {
                 "BetterCubicChunksCubicBandFix", "BetterCubicChunksSurfaceBiomeFix", "BetterCubicChunksHeightmapFix",
                 "BetterCubicChunksLocateFix", "BetterCubicChunksBurstFix", "BetterCubicChunksColumnSendSpeedFix",
                 "BetterCubicChunksSkyLightFallbackFix", "BetterCubicChunksLightPayloadFix", "UnclaimedChunkRegenCubicFix");
+        fix("mixin.fixes.bettercubicchunks_far_teleport_stall",
+                "Stop far Cubic teleports from scanning BCC's whole generation band for a ground estimate and from rebuilding render sections for cubes that are already outside the player's view.",
+                "BetterCubicChunksSurfaceScanFix", "BetterCubicChunksSurfaceScanCapFix", "BetterCubicChunksUnloadRenderFix");
+        fix("mixin.fixes.cubic_structure_search_height",
+                "Bound structure findGenerationPoint surface scans in cubic dimensions. Nearest-structure searches use the searched position's vertical neighbourhood and a capped search radius; normal worldgen anchors each structure to its biome layer instead of scanning the whole cubic band.",
+                "CubicNearestStructureAnchorFix", "CubicStructureGenerationWindowFix");
+        fix("mixin.fixes.formations_cubic_structure_scan",
+                "Bound Formations' structure placement probes to Better Cubic Chunks' active cube window instead of scanning the whole cubic generation band.",
+                "FormationsStructurePlacementFix");
+        fix("mixin.fixes.moogs_structure_liquid_scan",
+                "Check Moog's structure liquid footprint at the top block instead of scanning a full noise column.",
+                "MoogsStructureLiquidScanFix");
+        fix("mixin.fixes.valhelsia_structure_column_scan",
+                "Build Valhelsia's spawner-room noise columns only around the configured height range instead of the whole structure window.",
+                "ValhelsiaHeightScanFix");
+        fix("mixin.fixes.nether_fossil_column_scan",
+                "Build Nether fossil noise columns only from the sampled fossil height down to the lava sea instead of the whole cubic structure window.",
+                "NetherFossilColumnScanFix");
+        fix("mixin.fixes.repurposed_structures_cubic_section_write",
+                "Route Repurposed Structures' direct chunk-section writes through the chunk so Better Cubic Chunks can materialize the cube section instead of throwing on its unloaded-cube sentinel.",
+                "RepurposedStructuresCubicSectionWriteFix");
+        fix("mixin.fixes.offgrid_bettercubicchunks_compat",
+                "Send Offgrid's cell attachment after BCC's cubic column payload, and keep Offgrid overlay ticking and rendering inside cubes that are actually loaded.",
+                "OffgridBccColumnSyncFix", "OffgridBccServerGuardFix", "OffgridBccCellGuardFix",
+                "OffgridBccLightSourceFix", "OffgridBccClientRenderFix", "OffgridBccClientTickFix");
+        fix("mixin.fixes.offgrid_shape_null_guard",
+                "Keep Offgrid's shape hooks from throwing when a shape-cache rebuild passes a null VoxelShape.",
+                "OffgridShapeNullGuardFix");
         fix("mixin.fixes.jade_enum_plugin_load",
                 "Let Jade load enum plugins, including Applied Quantum Inscriber's Jade plugin.",
                 "JadeEnumPluginLoadFix");

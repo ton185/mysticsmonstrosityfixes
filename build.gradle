@@ -95,6 +95,7 @@ dependencies {
     compileOnly "maven.modrinth:dynamictrees:G4uJ0UA0"
     compileOnly "maven.modrinth:dynamictreesplus:LX5fWOvU"
     compileOnly "maven.modrinth:item-collectors:V19vXCQ0"
+    compileOnly "curse.maven:offgrid-1722735:9736411"
     compileOnly "maven.modrinth:supermartijn642s-core-lib:Bmsxj5pY"
     compileOnly "maven.modrinth:supermartijn642s-config-lib:qKL9jM75"
     compileOnly "curse.maven:better-cubic-chunks-1730932:9966001"

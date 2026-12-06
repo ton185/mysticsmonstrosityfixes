@@ -13,15 +13,24 @@ import java.util.List;
 
 /**
  * BCC has a burst mode that raises the cube-send budget from 128 to 2048 per tick, but 0.1.9
- * never turns it on. A teleport or a fast flight then leaves the client held at the destination
- * while columns and cubes trickle in at the normal rate.
+ * never turns it on. Fast flight otherwise leaves the client held at the destination while columns
+ * and cubes trickle in at the normal rate.
  * <p>
- * When a player's view centre moves more than one cube in a tick, start a burst. The burst ends by
- * itself once the pending cube queue is empty.
+ * A far teleport is different: it wants an entirely new view at once. Bursting 2048 cubes per tick
+ * queues tens of thousands of cube packets faster than the client can process them, and the client
+ * cannot run its tick until it drains that queue. The result is a multi-minute freeze followed by
+ * BCC's normal held-player wait. Only burst for small view shifts (fast flight and short hops);
+ * let a large teleport stream at {@code cubesSentPerTick} so the client keeps ticking and the
+ * centre cubes arrive first.
  */
 @Pseudo
 @Mixin(targets = "dev.fallingcloud.bettercubicchunks.server.PlayerCubeSender", remap = false)
 public class BetterCubicChunksBurstFix {
+
+    /**
+     * A 16-cube shift is 256 blocks. Anything larger is treated as a far teleport, not movement.
+     */
+    private static final int MAX_BURST_SHIFT = 16;
 
     @Shadow
     private List<CubeTrackingView> views;
@@ -37,7 +46,8 @@ public class BetterCubicChunksBurstFix {
         int dx = Math.abs(before.centerX() - after.centerX());
         int dy = Math.abs(before.centerY() - after.centerY());
         int dz = Math.abs(before.centerZ() - after.centerZ());
-        if (dx > 1 || dy > 1 || dz > 1) {
+        int shift = Math.max(dx, Math.max(dy, dz));
+        if (shift > 1 && shift <= MAX_BURST_SHIFT) {
             ((PlayerCubeSender) (Object) this).burst();
         }
     }
