@@ -76,6 +76,17 @@ column's sky source), queues the layer, and sends a fallback layer in the cube p
 server still had none when the packet was built. Sky islands, high platforms and newly loaded
 open-sky cubes now arrive lit; caves under the surface stay dark. Block light and existing
 non-empty server layers are left alone.
+<p>
+Sky islands also used to cast a shadow down the entire cubic column, leaving the air between the
+island and the ground black. Cube payloads for dark columns under an island now use a bounded
+shadow instead: the island shades 12 Cubic cubes (192 blocks) below itself and the air below is lit
+until the ground. Only the island's underside starts that long shadow, so a tree under the island
+or a tree that merely pokes above the surface band does not get a whole-column shadow; leaves and
+other light-filtering blocks below the island shade normally. Layers that already contain server
+light are not rewritten, which keeps the island surface and tree canopies at their real BCC light
+levels. The ground and everything below it keep BCC's normal light, so caves stay dark. The length
+is `mixin.fixes.bettercubicchunks_sky_shadow_depth` in blocks; the default 192 is 12 Cubic cubes,
+and 12 is 12 blocks.
 
 Mod-specific fixes whose 1.21.1 target mods do not exist yet, or whose internals changed too much
 for a safe port, are kept for reference under `src/unported/java` and are not compiled. The mixin
@@ -160,7 +171,9 @@ Options live in `config/mysticmonstrosityfixes-common.toml`, which is a standard
   window instead of the column's highest block, so sky and cavern decorations stay on their layer
   and a surface cube under a sky island still decorates the ground below it instead of trying to
   place on the island. `/locate biome` also snaps its result to actual generated terrain instead of the
-  biome-layer boundary. Fast flight and short moves switch the cube sender into its burst mode;
+  biome-layer boundary, and caps its horizontal search at 2048 blocks so a rare or absent biome
+  does not scan the full 6400-block vanilla radius (raise it with
+  `-Dmysticmonstrosityfixes.cubicBiomeSearchRadius=N`). Fast flight and short moves switch the cube sender into its burst mode;
   far teleports keep the normal budget so the client can keep ticking while the view streams in.
   Cubic columns get a 64-per-tick budget instead of Chunk Sending's 15
   [[band](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksCubicBandFix.java), [surface biomes](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksSurfaceBiomeFix.java), [heightmaps](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksHeightmapFix.java), [locate](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksLocateFix.java), [burst](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksBurstFix.java), [column speed](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/BetterCubicChunksColumnSendSpeedFix.java), [chunk regen](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/UnclaimedChunkRegenCubicFix.java)]
@@ -266,6 +279,16 @@ Options live in `config/mysticmonstrosityfixes-common.toml`, which is a standard
   `mixin.fixes.valhelsia_structure_column_scan` and
   `mixin.fixes.nether_fossil_column_scan`
   [[Valhelsia](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/ValhelsiaHeightScanFix.java), [Nether fossil](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/NetherFossilColumnScanFix.java)]
+- Stop `/locate biome` from freezing when the level's biome source is a wrapper such as
+  Lithostitched's injector. The wrapper inherits the vanilla `BiomeSource.findClosestBiome3d`
+  instead of BCC's layered override, so the existing radius cap never ran; for a cubic level the
+  base method samples the whole Y band for every column in a 6400-block spiral. The base method
+  now caps its radius and has a wall-clock budget checked in the biome lookup, aborting with an
+  empty result instead of blocking the server thread. Override the radius with
+  `-Dmysticmonstrosityfixes.cubicBiomeSearchRadius=N` and the budget with
+  `-Dmysticmonstrosityfixes.cubicBiomeLocateBudgetMs=N`. Controlled by
+  `mixin.fixes.cubic_biome_locate_budget`
+  [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/CubicBiomeLocateSearchFix.java)]
 - Make Offgrid work in Better Cubic Chunks dimensions. BCC sends its own cubic column payload and cancels vanilla's `PlayerChunkSender.sendChunk`, so Offgrid's TAIL cell-sync hook never ran and clients received no overlay cells. The attachment is now sent from BCC's `onColumnSent`, after the column packet. Offgrid also stores cells per column and ticks/renders every cell while the column exists, but BCC unloads individual cubes; overlay ticking, runtime cell edits and client rendering are limited to cubes that are actually loaded [[column sync](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccColumnSyncFix.java), [server guard](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccServerGuardFix.java), [cell guard](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccCellGuardFix.java), [light sources](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccLightSourceFix.java), [client render](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccClientRenderFix.java), [client tick](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccClientTickFix.java)]
 - Keep Offgrid's block shape hooks from throwing when a shape-cache rebuild returns a null `VoxelShape`. MoreCulling's cache initialization passes null through `getShape`, and Offgrid's `offgrid$offsetShape` calls `isEmpty()` on it, producing a `NullPointerException` during resource reload. The guard supplies an empty shape before Offgrid's hook runs [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridShapeNullGuardFix.java)]
 - Show a VRAM usage line on the F3 debug screen, directly below the heap allocation lines. Windows reads the GPU Adapter Memory performance counters for any vendor and takes the total from the display driver's 64-bit registry entry; macOS reads the IOAccelerator statistics, using Apple Silicon's unified-memory counters and physical memory as the total; other systems use the OpenGL memory-info extensions and DRM sysfs. The line is omitted when no source can read the values [[debug line](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/DebugScreenVramLineFix.java), [reader](src/main/java/com/name/mysticmonstrosityfixes/vram_usage/VramUsage.java), [Windows](src/main/java/com/name/mysticmonstrosityfixes/vram_usage/WindowsVram.java), [macOS](src/main/java/com/name/mysticmonstrosityfixes/vram_usage/MacVram.java)]

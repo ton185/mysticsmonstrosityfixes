@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.function.Predicate;
@@ -26,6 +27,10 @@ import java.util.function.Predicate;
  * usually the layer boundary: Y 2048 for sky biomes and Y -320 for caverns. Those positions are
  * air, not land, so teleporting to a locate result drops the player into void. If the found column
  * has no solid terrain, search nearby columns for one and return real terrain instead.
+ * <p>
+ * The search itself is also bounded. Vanilla asks for 6400 blocks with a 32-block grid; the layered
+ * source samples every matching layer's Y values for each column, so a rare biome can spend many
+ * seconds scanning the whole area before reporting that it does not exist.
  */
 @Pseudo
 @Mixin(targets = "dev.fallingcloud.bettercubicchunks.worldgen.LayeredBiomeSource", remap = false)
@@ -34,11 +39,31 @@ public class BetterCubicChunksLocateFix {
     private static final int SEARCH_STEP = 64;
     private static final int VERTICAL_STEP = 8;
     /**
+     * /locate biome asks for a 6400-block radius with a 32-block grid. A cubic layered source
+     * samples several Y levels per column, and a rare or absent biome scans every column before
+     * returning, which stalls the server for many seconds. Cap the search by default; raise it
+     * with -Dmysticmonstrosityfixes.cubicBiomeSearchRadius=N when a pack really needs a farther
+     * locate.
+     */
+    private static final int MAX_CUBIC_BIOME_RADIUS = Math.max(32,
+            Integer.getInteger("mysticmonstrosityfixes.cubicBiomeSearchRadius", 2048));
+    /**
      * Every density probe is a full noise-router evaluation. A locate with thousands of matching
      * columns could otherwise stall the server for seconds, which is worse than returning the
      * layer boundary. Validate a bounded number of candidates and then stop.
      */
     private static final int MAX_TERRAIN_CHECKS = 96;
+
+    @ModifyVariable(
+            method = "findClosestBiome3d",
+            at = @At("HEAD"),
+            argsOnly = true,
+            index = 2,
+            remap = false
+    )
+    private static int mysticmonstrosityfixes$capBiomeSearchRadius(int radius) {
+        return Math.min(radius, MAX_CUBIC_BIOME_RADIUS);
+    }
 
     @Inject(method = "findClosestBiome3d", at = @At("RETURN"), cancellable = true, remap = false)
     private void mysticmonstrosityfixes$snapLocateToTerrain(

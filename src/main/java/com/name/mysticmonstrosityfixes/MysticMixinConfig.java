@@ -34,6 +34,10 @@ public final class MysticMixinConfig {
     private static final Map<String, String> COMMENTS = new LinkedHashMap<>();
     private static final Map<String, String> MIXIN_KEYS = new HashMap<>();
     private static final Map<String, Boolean> OPTIONS = new LinkedHashMap<>();
+    private static final Map<String, Integer> INT_DEFAULTS = new LinkedHashMap<>();
+    private static final Map<String, String> INT_TOML_PATHS = new LinkedHashMap<>();
+    private static final Map<String, String> INT_COMMENTS = new LinkedHashMap<>();
+    private static final Map<String, Integer> INT_OPTIONS = new LinkedHashMap<>();
     private static boolean loaded;
 
     static {
@@ -193,6 +197,9 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.bettercubicchunks_far_teleport_stall",
                 "Stop far Cubic teleports from scanning BCC's whole generation band for a ground estimate and from rebuilding render sections for cubes that are already outside the player's view.",
                 "BetterCubicChunksSurfaceScanFix", "BetterCubicChunksSurfaceScanCapFix", "BetterCubicChunksUnloadRenderFix");
+        fix("mixin.fixes.cubic_biome_locate_budget",
+                "Bound /locate biome in cubic dimensions by capping its horizontal radius and aborting after a wall-clock budget, instead of sampling the whole cubic Y band on the server thread.",
+                "CubicBiomeLocateSearchFix");
         fix("mixin.fixes.cubic_structure_search_height",
                 "Bound structure findGenerationPoint surface scans in cubic dimensions. Nearest-structure searches use the searched position's vertical neighbourhood and a capped search radius; normal worldgen anchors each structure to its biome layer instead of scanning the whole cubic band.",
                 "CubicNearestStructureAnchorFix", "CubicStructureGenerationWindowFix");
@@ -220,6 +227,9 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.yungs_better_mineshafts_surface_height",
                 "Bound YUNG's Better Mineshafts vertical-entrance surface scan to the normal overworld surface band so a Cubic sky island is not treated as the surface.",
                 "YungsBetterMineshaftsSurfaceFix");
+        intOption("mixin.fixes.bettercubicchunks_sky_shadow_depth",
+                "mixin.fixes.bettercubicchunks_sky_shadow_depth", 192,
+                "Sky island shadow length in blocks. The default, 192, is 12 Cubic cubes. The shadow starts below the island and the air below it is lit until the ground; leaves and other light-filtering blocks below it shade normally, and the ground and caves keep their normal light.");
         fix("mixin.fixes.offgrid_bettercubicchunks_compat",
                 "Send Offgrid's cell attachment after BCC's cubic column payload, and keep Offgrid overlay ticking and rendering inside cubes that are actually loaded.",
                 "OffgridBccColumnSyncFix", "OffgridBccServerGuardFix", "OffgridBccCellGuardFix",
@@ -312,6 +322,7 @@ public final class MysticMixinConfig {
         }
         loaded = true;
         OPTIONS.putAll(DEFAULTS);
+        INT_OPTIONS.putAll(INT_DEFAULTS);
         Path file = configFile(FILE_NAME);
         if (Files.isRegularFile(file)) {
             readToml(file);
@@ -357,16 +368,34 @@ public final class MysticMixinConfig {
         return true;
     }
 
+    public static int getInt(String key) {
+        load();
+        Integer value = INT_OPTIONS.get(key);
+        return value == null ? INT_DEFAULTS.getOrDefault(key, 0) : value;
+    }
+
     static Map<String, Boolean> defaults() {
         return DEFAULTS;
+    }
+
+    static Map<String, Integer> intDefaults() {
+        return INT_DEFAULTS;
     }
 
     static String tomlPath(String key) {
         return TOML_PATHS.get(key);
     }
 
+    static String intTomlPath(String key) {
+        return INT_TOML_PATHS.get(key);
+    }
+
     static String comment(String key) {
         return COMMENTS.get(key);
+    }
+
+    static String intComment(String key) {
+        return INT_COMMENTS.get(key);
     }
 
     /**
@@ -407,6 +436,14 @@ public final class MysticMixinConfig {
         register(key, tomlPath, defaultValue, summary + " Changes require a game restart.", mixinClassNames);
     }
 
+    private static void intOption(
+            String key, String tomlPath, int defaultValue, String summary
+    ) {
+        INT_DEFAULTS.put(key, defaultValue);
+        INT_TOML_PATHS.put(key, tomlPath);
+        INT_COMMENTS.put(key, summary + " Changes require a game restart.");
+    }
+
     private static void register(
             String key, String tomlPath, boolean defaultValue, String comment, String... mixinClassNames
     ) {
@@ -433,6 +470,12 @@ public final class MysticMixinConfig {
                 Object value = config.get(TOML_PATHS.get(key));
                 if (value instanceof Boolean) {
                     OPTIONS.put(key, (Boolean) value);
+                }
+            }
+            for (String key : INT_DEFAULTS.keySet()) {
+                Object value = config.get(INT_TOML_PATHS.get(key));
+                if (value instanceof Number number) {
+                    INT_OPTIONS.put(key, number.intValue());
                 }
             }
         } catch (Exception | LinkageError exception) {
@@ -473,6 +516,11 @@ public final class MysticMixinConfig {
                 String path = TOML_PATHS.get(entry.getKey());
                 config.set(path, OPTIONS.get(entry.getKey()));
                 config.setComment(path, COMMENTS.get(entry.getKey()));
+            }
+            for (Map.Entry<String, Integer> entry : INT_DEFAULTS.entrySet()) {
+                String path = INT_TOML_PATHS.get(entry.getKey());
+                config.set(path, INT_OPTIONS.get(entry.getKey()));
+                config.setComment(path, INT_COMMENTS.get(entry.getKey()));
             }
             Files.createDirectories(file.getParent());
             try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {

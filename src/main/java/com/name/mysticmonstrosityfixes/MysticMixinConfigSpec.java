@@ -15,6 +15,11 @@ public final class MysticMixinConfigSpec {
             builder.comment(MysticMixinConfig.comment(key))
                     .define(MysticMixinConfig.tomlPath(key), entry.getValue());
         }
+        for (Map.Entry<String, Integer> entry : MysticMixinConfig.intDefaults().entrySet()) {
+            String key = entry.getKey();
+            builder.comment(MysticMixinConfig.intComment(key))
+                    .define(MysticMixinConfig.intTomlPath(key), entry.getValue());
+        }
         SPEC = builder.build();
     }
 
