@@ -211,6 +211,15 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.repurposed_structures_cubic_section_write",
                 "Route Repurposed Structures' direct chunk-section writes through the chunk so Better Cubic Chunks can materialize the cube section instead of throwing on its unloaded-cube sentinel.",
                 "RepurposedStructuresCubicSectionWriteFix");
+        fix("mixin.fixes.structure_template_detached_block_entity",
+                "Skip clearing detached block entities while a structure template places NBT, so modded clear callbacks cannot dereference the null level of a proto-chunk copy.",
+                "StructureTemplateDetachedBlockEntityFix");
+        fix("mixin.fixes.immersiveengineering_loot_blockstate_chunk_load",
+                "Keep Immersive Engineering's blockstate loot condition from reading the world during off-thread feature decoration, which deadlocked the server thread and Blacksmith's decoration worker on a chunk load.",
+                "ImmersiveEngineeringLootBlockStateFix");
+        fix("mixin.fixes.yungs_better_mineshafts_surface_height",
+                "Bound YUNG's Better Mineshafts vertical-entrance surface scan to the normal overworld surface band so a Cubic sky island is not treated as the surface.",
+                "YungsBetterMineshaftsSurfaceFix");
         fix("mixin.fixes.offgrid_bettercubicchunks_compat",
                 "Send Offgrid's cell attachment after BCC's cubic column payload, and keep Offgrid overlay ticking and rendering inside cubes that are actually loaded.",
                 "OffgridBccColumnSyncFix", "OffgridBccServerGuardFix", "OffgridBccCellGuardFix",

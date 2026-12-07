@@ -107,6 +107,11 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "com.telepathicgrunt.repurposedstructures.world.processors.CloseOffAirSourcesProcessor",
                     "com.telepathicgrunt.repurposedstructures.world.processors.CloseOffFluidSourcesProcessor",
                     "dev.fallingcloud.bettercubicchunks.chunk.EmptyCubeSection"}),
+            Map.entry("ImmersiveEngineeringLootBlockStateFix", new String[]{
+                    "blusunrize.immersiveengineering.common.util.loot.LootBlockStateFromLocationPredicate"}),
+            Map.entry("YungsBetterMineshaftsSurfaceFix", new String[]{
+                    "com.yungnickyoung.minecraft.bettermineshafts.world.generator.pieces.VerticalEntrance",
+                    "com.yungnickyoung.minecraft.yungsapi.world.util.SurfaceHelper"}),
             Map.entry("CubicNearestStructureAnchorFix", new String[]{
                     "dev.fallingcloud.bettercubicchunks.core.CubicDimensions"}),
             Map.entry("CubicStructureGenerationWindowFix", new String[]{

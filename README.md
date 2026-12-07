@@ -157,8 +157,9 @@ Options live in `config/mysticmonstrosityfixes-common.toml`, which is a standard
   lava floor at Y -2560, matching its `magma_depths` layer. The surface layer is also sampled with
   depth zero, so the vanilla overworld biome preset selects normal surface land/ocean biomes
   instead of underground parameters. Features placed by a heightmap now use the current cube
-  window instead of the normal surface column, so sky and cavern decorations are not sent to the
-  surface layer. `/locate biome` also snaps its result to actual generated terrain instead of the
+  window instead of the column's highest block, so sky and cavern decorations stay on their layer
+  and a surface cube under a sky island still decorates the ground below it instead of trying to
+  place on the island. `/locate biome` also snaps its result to actual generated terrain instead of the
   biome-layer boundary. Fast flight and short moves switch the cube sender into its burst mode;
   far teleports keep the normal budget so the client can keep ticking while the view streams in.
   Cubic columns get a 64-per-tick budget instead of Chunk Sending's 15
@@ -191,6 +192,38 @@ Options live in `config/mysticmonstrosityfixes-common.toml`, which is a standard
   current cube window or drops an out-of-window write just like its normal template placement.
   Controlled by `mixin.fixes.repurposed_structures_cubic_section_write`
   [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/RepurposedStructuresCubicSectionWriteFix.java)]
+- Keep structure placement from crashing on detached block entities. `StructureTemplate.placeInWorld`
+  clears the block entity already at a destination position before placing a block that carries NBT.
+  In a proto chunk that block entity is restored from pending NBT by `WorldGenRegion.getBlockEntity`,
+  which cannot attach a level. Create's smart fluid pipe, track observer and roller clear their
+  filters through `FilteringBehaviour.setFilter`, and that callback reads `level.isClientSide`, so an
+  overlapping structure piece that replaces one of them throws during feature decoration (seen with
+  Blacksmith's parallel feature workers). Detached block entities are transient proto-chunk copies
+  and are discarded by the following barrier and replacement block, so their contents are no longer
+  cleared. Attached block entities still are. Controlled by
+  `mixin.fixes.structure_template_detached_block_entity`
+  [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/StructureTemplateDetachedBlockEntityFix.java)]
+- Stop Immersive Engineering's `blockstate` loot condition from deadlocking parallel feature
+  decoration. Its global `trial_vault_blueprint` modifier tests the block at the loot origin for
+  every loot table, including equipment generated while a structure spawns an entity. With
+  Blacksmith decorating a proto chunk on a worker thread, that test asks `ServerLevel` for a block
+  in the still-generating chunk, which queues a chunk request on the server thread and waits. The
+  server thread is already waiting for the decoration future, so both sides stop; a thread dump
+  shows the worker in `ServerChunkCache.getChunk` → `CompletableFuture.join` and the server thread
+  in `managedBlock` → `waitForTasks`. The condition now fails without touching the level while it
+  runs off-thread or the origin chunk is not fully loaded. Vault loot, which is generated later on
+  the server thread from a loaded chunk, keeps its normal block check. Controlled by
+  `mixin.fixes.immersiveengineering_loot_blockstate_chunk_load`
+  [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/ImmersiveEngineeringLootBlockStateFix.java)]
+- Keep YUNG's Better Mineshafts from climbing to Cubic sky islands. Its vertical entrance finds the
+  surface with `SurfaceHelper.getSurfaceHeight`, which scans from the chunk's maximum build height
+  down. In a cubic dimension that starts at the top of the whole column, so a sky island at Y 2300
+  is treated as the surface and the entrance builds from the mineshaft start (Y -55..30) all the
+  way up to it. The scan is now capped at Y 320, the top of the Cubic preset's normal surface
+  layer, so the entrance stops at the real ground and ignores sky shells. The start Y, tunnels,
+  decorations and pieces below the cap are unchanged. Controlled by
+  `mixin.fixes.yungs_better_mineshafts_surface_height`
+  [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/YungsBetterMineshaftsSurfaceFix.java)]
 - Stop structure generation points from freezing on height probes in cubic dimensions.
   `/locate structure`, Explorer's Compass and item effects such as Tombstone's villager gift call
   `findNearestMapStructure`, which checks many candidate chunks. During normal worldgen, Moog's

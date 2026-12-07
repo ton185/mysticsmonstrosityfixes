@@ -17,11 +17,20 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Better Cubic Chunks inherits vanilla's column heightmaps while decorating a cube. For sky and
- * underground cubes that heightmap still points at the normal surface, so heightmap-placed
- * features (sky trees/grass/flowers, cavern mushrooms) either land on the surface layer or fail to
- * find a valid position. Compute the height from the cube window instead: the top solid block that
- * has air above it. That is the sky island top and the cave floor, not the cave ceiling.
+ * Better Cubic Chunks inherits vanilla's column heightmaps while decorating a cube. The live
+ * heightmap tracks the highest block in the whole cubic column, so it can point at a sky island
+ * instead of the layer being decorated. For sky and underground cubes that makes heightmap-placed
+ * features (sky trees/grass/flowers, cavern mushrooms) land on another layer or fail to find a
+ * valid position. It also breaks the surface layer when a sky island is above it: the copied
+ * heightmap points at the island at Y 2300, the surface cube cannot write that high, and the land
+ * below loses its grass and trees.
+ * <p>
+ * Compute the height from the cube window instead: the top solid block that has air above it.
+ * That is the sky island top, the normal surface, and the cave floor, not the cave ceiling or a
+ * higher cube. A surface window keeps its copied heightmap while that height is still inside the
+ * surface band, so ordinary surface cubes are not scanned; only a column whose height was raised
+ * above the band by a sky island is recomputed. The air-only band between the surface and the sky
+ * layer has nothing to decorate and is left alone.
  * <p>
  * The scan is cached per generation region and column. Feature placement asks for the same column
  * many times, and a sky window can span dozens of sections; without the cache every query walked
@@ -32,6 +41,11 @@ public class BetterCubicChunksHeightmapFix {
 
     private static final int UNKNOWN = Integer.MIN_VALUE;
     private static final int TYPES = Heightmap.Types.values().length;
+    /**
+     * The Cubic preset's normal surface layer ends at Y 320 (section 20). Air cubes between there
+     * and the sky layer at section 128 have no terrain for a heightmap feature.
+     */
+    private static final int SURFACE_TOP_SECTION = 20;
     private static final Map<WorldGenRegion, Long2ObjectOpenHashMap<int[]>> HEIGHTS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -46,8 +60,18 @@ public class BetterCubicChunksHeightmapFix {
         int maxSection = region.window().maxSectionY();
         if (minSection >= 128) {
             // Sky layer.
-        } else if (maxSection >= 0) {
-            // Normal surface layer: vanilla heightmaps are already correct there.
+        } else if (maxSection < 0) {
+            // Underground layer: the copied heightmap is at the surface or a sky island.
+        } else if (minSection <= SURFACE_TOP_SECTION) {
+            // Surface layer. The copied heightmap is correct while it still points into the
+            // surface band; a sky island above the band raises it out of the window and leaves
+            // the land below undecorated unless this column is recomputed.
+            int liveHeight = region.getChunk(x, z).getHeight(type, x, z);
+            if (liveHeight <= (SURFACE_TOP_SECTION << 4) + 16) {
+                return;
+            }
+        } else {
+            // Air between the normal surface band and the sky layer.
             return;
         }
 
@@ -81,7 +105,8 @@ public class BetterCubicChunksHeightmapFix {
 
     /**
      * A write can change the top block of any heightmap in that column. Drop the cached column so
-     * the next query rescans it. The cache is only populated for sky/cavern passes.
+     * the next query rescans it. The cache is only populated for surface, sky and cavern passes;
+     * the air band above the surface returns before touching it.
      */
     @Inject(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At("HEAD"))
     private void mysticmonstrosityfixes$forgetWrittenColumn(
