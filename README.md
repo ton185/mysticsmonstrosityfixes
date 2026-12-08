@@ -228,6 +228,15 @@ Options live in `config/mysticmonstrosityfixes-common.toml`, which is a standard
   the server thread from a loaded chunk, keeps its normal block check. Controlled by
   `mixin.fixes.immersiveengineering_loot_blockstate_chunk_load`
   [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/ImmersiveEngineeringLootBlockStateFix.java)]
+- Stop Immersive Portals from logging its off-thread packet warning for Async's tick pool. Async
+  intentionally ticks entities and runs natural spawning and tracking work on
+  `Async-Tick-Pool-Thread-*` workers, so tracking packets sent by Twilight Forest's travellers
+  gear, Relics, Goety, Amendments, Scholar and Async's spawning path all tripped the check. One
+  19-minute server session logged 8,126 of these stack traces, which dominated the log. Immersive
+  Portals' redirection is thread-local and still runs on the calling thread; only the diagnostic
+  is skipped, and packets from real networking threads keep the warning. Controlled by
+  `mixin.fixes.immersive_portals_async_tick_warning`
+  [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/ImmersivePortalsAsyncTickWarningFix.java)]
 - Keep YUNG's Better Mineshafts from climbing to Cubic sky islands. Its vertical entrance finds the
   surface with `SurfaceHelper.getSurfaceHeight`, which scans from the chunk's maximum build height
   down. In a cubic dimension that starts at the top of the whole column, so a sky island at Y 2300
@@ -292,6 +301,13 @@ Options live in `config/mysticmonstrosityfixes-common.toml`, which is a standard
 - Make Offgrid work in Better Cubic Chunks dimensions. BCC sends its own cubic column payload and cancels vanilla's `PlayerChunkSender.sendChunk`, so Offgrid's TAIL cell-sync hook never ran and clients received no overlay cells. The attachment is now sent from BCC's `onColumnSent`, after the column packet. Offgrid also stores cells per column and ticks/renders every cell while the column exists, but BCC unloads individual cubes; overlay ticking, runtime cell edits and client rendering are limited to cubes that are actually loaded [[column sync](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccColumnSyncFix.java), [server guard](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccServerGuardFix.java), [cell guard](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccCellGuardFix.java), [light sources](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccLightSourceFix.java), [client render](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccClientRenderFix.java), [client tick](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridBccClientTickFix.java)]
 - Keep Offgrid's block shape hooks from throwing when a shape-cache rebuild returns a null `VoxelShape`. MoreCulling's cache initialization passes null through `getShape`, and Offgrid's `offgrid$offsetShape` calls `isEmpty()` on it, producing a `NullPointerException` during resource reload. The guard supplies an empty shape before Offgrid's hook runs [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/OffgridShapeNullGuardFix.java)]
 - Show a VRAM usage line on the F3 debug screen, directly below the heap allocation lines. Windows reads the GPU Adapter Memory performance counters for any vendor and takes the total from the display driver's 64-bit registry entry; macOS reads the IOAccelerator statistics, using Apple Silicon's unified-memory counters and physical memory as the total; other systems use the OpenGL memory-info extensions and DRM sysfs. The line is omitted when no source can read the values [[debug line](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/DebugScreenVramLineFix.java), [reader](src/main/java/com/name/mysticmonstrosityfixes/vram_usage/VramUsage.java), [Windows](src/main/java/com/name/mysticmonstrosityfixes/vram_usage/WindowsVram.java), [macOS](src/main/java/com/name/mysticmonstrosityfixes/vram_usage/MacVram.java)]
+- Send Undergarden's Utheric infection sync packet on the server thread when the Async mod
+  (`harimt`) ticks the entity on a worker thread. The packet distributor was walking
+  `ChunkMap`'s tracking set and Immersive Portals' redirect hook from an `Async-Tick` thread,
+  which logged the off-thread packet warning and raced the server thread's tracking-set changes.
+  The infection values are still written by the worker tick; only the packet send is queued back.
+  Controlled by `mixin.fixes.undergarden_utheric_infection_packet_thread`
+  [[code](src/main/java/com/name/mysticmonstrosityfixes/mixin/fixes/UthericInfectionPacketThreadFix.java)]
 
 ## Tweaks
 

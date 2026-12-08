@@ -46,6 +46,7 @@
     "YungsBetterMineshaftsSurfaceFix",
     "HugeMushroomSpeciesMixin",
     "ImmersiveEngineeringLootBlockStateFix",
+    "ImmersivePortalsAsyncTickWarningFix",
     "ItemCollectorBlockEntityMixin",
     "JadeEnumPluginLoadFix",
     "KryptonReforgedVarIntFix",
@@ -69,7 +70,8 @@
     "SwordSpellContainerFix",
     "TransientCraftingContainerAccessor",
     "TranslatableContentsCacheAccessor",
-    "TranslatableContentsLeakFix"
+    "TranslatableContentsLeakFix",
+    "UthericInfectionPacketThreadFix"
   ],
   "client": [
     "ApothicAttributeNumberFormatFix",

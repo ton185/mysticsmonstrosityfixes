@@ -224,6 +224,9 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.immersiveengineering_loot_blockstate_chunk_load",
                 "Keep Immersive Engineering's blockstate loot condition from reading the world during off-thread feature decoration, which deadlocked the server thread and Blacksmith's decoration worker on a chunk load.",
                 "ImmersiveEngineeringLootBlockStateFix");
+        fix("mixin.fixes.immersive_portals_async_tick_warning",
+                "Skip Immersive Portals' off-thread packet warning for Async's tick pool, which intentionally ticks entities and runs spawning work off the server thread; warnings from real networking threads are left alone.",
+                "ImmersivePortalsAsyncTickWarningFix");
         fix("mixin.fixes.yungs_better_mineshafts_surface_height",
                 "Bound YUNG's Better Mineshafts vertical-entrance surface scan to the normal overworld surface band so a Cubic sky island is not treated as the surface.",
                 "YungsBetterMineshaftsSurfaceFix");
@@ -285,6 +288,9 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.solar_craft_shader_load_crash",
                 "Fix a crash in Solar Craft when loading shaders with zero window dimensions.",
                 "SolarCraftShaderLoadCrashFix");
+        fix("mixin.fixes.undergarden_utheric_infection_packet_thread",
+                "Send Undergarden's Utheric infection sync packet on the server thread when Async ticks the entity on a worker thread, so the packet does not walk the chunk map or Immersive Portals' redirect hook off-thread.",
+                "UthericInfectionPacketThreadFix");
         fix("mixin.fixes.vram_debug_line",
                 "Add a VRAM usage line below the heap allocation lines on the F3 debug screen. The line is omitted when no VRAM source works.",
                 "DebugScreenVramLineFix");
