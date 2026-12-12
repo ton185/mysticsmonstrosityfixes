@@ -65,4 +65,10 @@ public abstract class MinecraftClearLevelLeakFix {
         }
         MultiplayerSessionLeakCleanup.onLevelCleared();
     }
+
+    @Inject(method = "tick()V", at = @At("RETURN"))
+    private void mmf$clearStaticLevelCachesAfterLeave(CallbackInfo ci) {
+
+        MultiplayerSessionLeakCleanup.onClientTick(((Minecraft) (Object) this).level);
+    }
 }

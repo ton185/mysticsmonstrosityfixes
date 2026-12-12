@@ -230,6 +230,9 @@ public final class MultiplayerSessionLeakCleanup {
     private static boolean securityCraftClearUnavailable;
     private static Field[] staticLevelCacheFields;
     private static boolean staticLevelCachesResolved;
+    /** Client ticks to wait after a leave before the static level caches are cleared; see {@link #onClientTick}. */
+    private static final int STATIC_LEVEL_CACHE_DELAY_TICKS = 20;
+    private static int staticLevelCacheClearIn;
 
     private MultiplayerSessionLeakCleanup() {
     }
@@ -282,7 +285,36 @@ public final class MultiplayerSessionLeakCleanup {
         runSafely("Mekanism player state world", MultiplayerSessionLeakCleanup::clearMekanismPlayerStateWorld);
         runSafely("Capsule preview dispatcher", MultiplayerSessionLeakCleanup::clearCapsulePreviewDispatcher);
         runSafely("SecurityCraft camera dispatcher", MultiplayerSessionLeakCleanup::clearSecurityCraftCameraDispatcher);
-        runSafely("static level caches", () -> clearStaleStaticLevelCaches(null));
+        // The static level caches are cleared a second later, by onClientTick, not here.
+        staticLevelCacheClearIn = STATIC_LEVEL_CACHE_DELAY_TICKS;
+    }
+
+    /**
+     * Called at the end of every {@code Minecraft.tick()}. After a leave it clears the static level caches
+     * once the client has ticked for a second with no level, instead of in {@link #onLevelCleared()}.
+     * <p>
+     * Several of the listed fields are a mod's own "last level", which that mod compares with
+     * {@code Minecraft.level} on its client tick to notice the world going away and clean up after it.
+     * The Graveyard's {@code AnimationPreviewClient} stops and clears its sound and animation maps when
+     * {@code lastWorld} no longer matches; Cataclysm Nouveau's {@code VortexDiagnostics} resets its samples
+     * when {@code world} is still set while no level is loaded. Nulling such a field before that tick makes
+     * the mod compare null with null and skip its own cleanup, and whatever it was cleaning then keeps the
+     * old level (Graveyard's {@code TRACKED} map holds the old mobs, and through them the whole level,
+     * until the next join or for good). Waiting lets every mod's own check run first; whatever is still
+     * set afterwards is cleared here. A level loaded before then is handled by {@link #onLevelChanged}.
+     */
+    public static void onClientTick(ClientLevel level) {
+
+        if (staticLevelCacheClearIn <= 0) {
+            return;
+        }
+        if (level != null) {
+            staticLevelCacheClearIn = 0;
+            return;
+        }
+        if (--staticLevelCacheClearIn == 0) {
+            runSafely("static level caches", () -> clearStaleStaticLevelCaches(null));
+        }
     }
 
     public static void onLevelChanged(Level oldLevel, ClientLevel newLevel) {
