@@ -85,6 +85,7 @@
     "SolarCraftShaderLoadCrashFix",
     "SpartanShieldsAtlasSourceFix",
     "SoLCarrotFoodsNullFix",
+    "TetraLegacyImprovementTooltipFix",
     "TranslatableContentsCacheAccessor",
     "TranslatableContentsLeakFix",
     "EidolonRepraisedHeartLagFix",

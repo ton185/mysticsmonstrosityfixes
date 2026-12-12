@@ -77,6 +77,12 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
             "Ae2CraftingTreeMixinConflictFix");
     private static final Set<String> EXTENDEDAE_ACO_MIXINS = Set.of(
             "ExtendedAePlusBigIntegerCellAccessFix", "InfinityDataStorageExactTotalFix");
+    private static final String TETRA_LEGACY_TOOLTIP_MIXIN = "TetraLegacyImprovementTooltipFix";
+    private static final String TETRA_IMODULAR_ITEM = "se.mickelus.tetra.items.modular.IModularItem";
+    private static final String TETRA_MODIFY_WRAPPER = "net.tetra.modify.wrapper.IModularItemWrapper";
+    private static final String TETRA_LEGACY_TOOLTIP_DESC = "(Ljava/lang/String;IZ)Ljava/lang/String;";
+    private static final String TETRA_STACK_TOOLTIP_DESC =
+            "(Ljava/lang/String;ILnet/minecraft/world/item/ItemStack;Z)Ljava/lang/String;";
 
     private String mixinPackage = "";
 
@@ -288,6 +294,9 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     : mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
             if (mixinName == null) {
                 return true;
+            }
+            if (TETRA_LEGACY_TOOLTIP_MIXIN.equals(mixinName) && !tetraLegacyTooltipRequired()) {
+                return false;
             }
             if (RUNTIME_TARGET_MIXINS.contains(mixinName)) {
                 return AcoCompat.isLegacy();
@@ -672,6 +681,19 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
             loader = MysticMonstrosityFixesMixinPlugin.class.getClassLoader();
         }
         return loader != null && loader.getResource(className.replace('.', '/') + ".class") != null;
+    }
+
+    /**
+     * Tetra 6.15 replaced the three-argument improvement tooltip method with an ItemStack-taking
+     * overload. Restoring the old method only makes sense when an old addon still calls it, the
+     * new overload exists, and the old overload is gone; adding it twice would fail the mixin.
+     */
+    private static boolean tetraLegacyTooltipRequired() {
+        if (!isClassPresent(TETRA_MODIFY_WRAPPER) || !isClassPresent(TETRA_IMODULAR_ITEM)) {
+            return false;
+        }
+        return hasMethod(TETRA_IMODULAR_ITEM, "getImprovementTooltip", TETRA_STACK_TOOLTIP_DESC, null, new HashSet<>())
+                && !hasMethod(TETRA_IMODULAR_ITEM, "getImprovementTooltip", TETRA_LEGACY_TOOLTIP_DESC, null, new HashSet<>());
     }
 
     @Override

@@ -221,6 +221,9 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.solar_craft_shader_load_crash",
                 "Fix a crash in Solar Craft when loading shaders with zero window dimensions.",
                 "SolarCraftShaderLoadCrashFix");
+        fix("mixin.fixes.tetra_legacy_improvement_tooltip",
+                "Restore Tetra's three-argument getImprovementTooltip for TetraModify Core and other addons built against older Tetra versions, so hovering a modular item does not crash on Tetra 6.15+.",
+                "TetraLegacyImprovementTooltipFix");
         fix("mixin.fixes.vram_debug_line",
                 "Add a VRAM usage line below the heap allocation lines on the F3 debug screen. The line is omitted when no VRAM source works.",
                 "DebugScreenVramLineFix");
