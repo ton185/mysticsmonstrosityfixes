@@ -181,6 +181,7 @@ dependencies {
     compileOnly fg.deobf("curse.maven:everlastingabilities-248353:6543175")
     compileOnly fg.deobf("curse.maven:bielggs-spells-addon-1591540:8859728")
     compileOnly fg.deobf("curse.maven:codechicken-lib-1-8-242818:5753868")
+    compileOnly fg.deobf("curse.maven:cb-multipart-258426:7845318")
     compileOnly fg.deobf("curse.maven:spice-of-life-carrot-edition-277616:4888575")
     compileOnly fg.deobf("curse.maven:journey-into-the-light-mod-354673:5826323")
     compileOnly fg.deobf("curse.maven:blood-magic-224791:5290993")
@@ -234,6 +235,7 @@ dependencies {
     compileOnly fg.deobf("maven.modrinth:re-avaritia:PIZk2hki")
     compileOnly fg.deobf("maven.modrinth:tetra:voxpV4mH")
     compileOnly fg.deobf("maven.modrinth:avaritias-delight:1rfsBIX6")
+    compileOnly fg.deobf("maven.modrinth:irons-spells-n-spellbooks:4GspUk0R")
     // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-common-api:${jei_version}")

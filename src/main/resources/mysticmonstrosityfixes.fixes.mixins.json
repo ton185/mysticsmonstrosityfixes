@@ -82,6 +82,7 @@
     "JITLDeathCrashFix",
     "MinecraftClearLevelLeakFix",
     "MinecraftSetLevelLeakFix",
+    "ScrollDescriptionNullContainerFix",
     "SolarCraftShaderLoadCrashFix",
     "SpartanShieldsAtlasSourceFix",
     "SoLCarrotFoodsNullFix",

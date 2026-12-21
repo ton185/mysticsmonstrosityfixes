@@ -159,6 +159,8 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "qouteall.q_misc_util.dimension.DimensionIdRecord"}),
             Map.entry("DimensionIdRecordAccessor", new String[]{
                     "qouteall.q_misc_util.dimension.DimensionIdRecord"}),
+            Map.entry("DisableVanillaMultipartConversionsTweak", new String[]{
+                    "codechicken.multipart.minecraft.MinecraftMultipartModContent"}),
             Map.entry("EidolonRepraisedHeartLagFix", new String[]{
                     "elucent.eidolon.client.ClientRegistry$EidolonHearts"}),
             Map.entry("EmbersMixin", new String[]{
@@ -252,6 +254,10 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "net.darkhax.botanypots.BotanyPotHelper"}),
             Map.entry("RecipeManagerConditionContextAccessor", new String[]{
                     "dev.sixik.fastrecipes.FastRecipeManager"}),
+            Map.entry("ScrollDescriptionNullContainerFix", new String[]{
+                    "io.redspace.ironsspellbooks.item.Scroll",
+                    "io.redspace.ironsspellbooks.api.spells.ISpellContainer",
+                    "org.merlin204.scrolltip.mixin.ScrollMixin"}),
             Map.entry("SoLCarrotFoodsNullFix", new String[]{
                     "com.cazsius.solcarrot.client.FoodItems"}),
             Map.entry("SplitModelHandlerAccessor", new String[]{

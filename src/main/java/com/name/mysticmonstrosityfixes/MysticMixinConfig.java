@@ -128,6 +128,9 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.capsule_preview_crash",
                 "Fix a crash when Capsule renders a preview for improperly coded blocks.",
                 "CapsulePreviewCrashFix");
+        fix("mixin.fixes.iss_scroll_description_null_container",
+                "Skip Iron's Spellbooks scroll tooltips for display-only stacks without spell NBT so ISS-Scroll-Description does not crash the Completionist's Index or other item listings.",
+                "ScrollDescriptionNullContainerFix");
         fix("mixin.fixes.dimension_id",
                 "Give Applied Energistics 2's spatial storage dimension an Immersive Portals dimension id when the id record is missing it.",
                 "DimensionIdManagementMixin", "DimensionIdRecordAccessor");
@@ -250,6 +253,10 @@ public final class MysticMixinConfig {
         option("mixin.tweaks.disable_enchantmentlevelbreak_anvil_mixin",
                 "mixin.tweaks.disable_enchantmentlevelbreak_anvil_mixin", true,
                 "Disable Enchantment Level Break's anvil mixin and use vanilla anvil combining.");
+        option("mixin.tweaks.disable_vanilla_multipart_conversions",
+                "mixin.tweaks.disable_vanilla_multipart_conversions", true,
+                "Stop CBMultipart from converting vanilla torches, soul and redstone torches, levers, and buttons into multipart parts. CBMultipart's API and microblocks stay enabled.",
+                "DisableVanillaMultipartConversionsTweak");
     }
 
     private MysticMixinConfig() {
