@@ -292,17 +292,6 @@ tasks.named('jar', Jar).configure {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(layout.buildDirectory.dir('generated/mixin-refmap'))
 
-    // Do not put the ModLauncher service in the Forge mod jar. Forge's
-    // ModDirTransformerDiscoverer excludes every mods-folder jar that provides one of its
-    // discovery services from the mod locator, which would cause the whole main mod (and all
-    // of its mixins) to be skipped. The standaloneJar carries this service and nests this jar.
-    exclude "com/name/mysticmonstrosityfixes/early/**"
-    exclude "META-INF/services/cpw.mods.modlauncher.api.ITransformationService"
-    exclude "META-INF/services/net.minecraftforge.forgespi.locating.IModLocator"
-    // The unclassified standaloneJar is the file to install/upload; this -internal jar is nested
-    // inside it and is not a standalone mod.
-    archiveClassifier.set('internal')
-
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'
 }
@@ -335,44 +324,6 @@ tasks.register('packageMixinRefmap') {
         dest.parentFile.mkdirs()
         java.nio.file.Files.copy(source.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
     }
-}
-
-// The early-window workaround has to run before Drippy's transformation service initialises,
-// which is before Forge starts loading mods. A jar that provides a ModLauncher discovery service
-// is skipped by Forge's mods-folder locator, so this distributable jar contains the real Forge mod
-// as a nested jar and registers an IModLocator that unpacks it for Forge. The result is one mod
-// file for CurseForge, while the main mod's mixins still load normally.
-def standaloneJar = tasks.register('standaloneJar', Jar) {
-    group = 'build'
-    description = 'Builds the single-file MMFixes distribution with its early-window service'
-    archiveBaseName.set(mod_id)
-    archiveVersion.set(mod_version)
-    dependsOn tasks.named('classes'), tasks.named('reobfJar')
-    from(sourceSets.main.output) {
-        include 'com/name/mysticmonstrosityfixes/early/**'
-        include 'META-INF/mods.toml'
-        include 'pack.mcmeta'
-    }
-    from(file('src/earlyService/resources')) {
-        include 'META-INF/services/**'
-    }
-    from(layout.buildDirectory.file('reobfJar/output.jar')) {
-        rename { "${mod_id}-mod.jar" }
-        into 'META-INF/jars'
-    }
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    manifest {
-        attributes([
-                'Automatic-Module-Name': "${mod_id}.early",
-                'Specification-Title'   : mod_id,
-                'Implementation-Title'  : mod_name,
-                'Implementation-Version': mod_version
-        ])
-    }
-}
-
-tasks.named('assemble') {
-    dependsOn standaloneJar
 }
 
 tasks.withType(JavaCompile).configureEach {
