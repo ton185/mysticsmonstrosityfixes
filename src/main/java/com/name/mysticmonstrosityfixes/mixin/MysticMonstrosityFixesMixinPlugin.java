@@ -84,8 +84,6 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
     private static final String TETRA_STACK_TOOLTIP_DESC =
             "(Ljava/lang/String;ILnet/minecraft/world/item/ItemStack;Z)Ljava/lang/String;";
 
-    private String mixinPackage = "";
-
     /**
      * Mixin class simple name to the classes that must all exist for the mixin to be applied.
      * Mixins absent from this map have vanilla targets and always apply.
@@ -246,10 +244,6 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "com.abadon.minecontrollers.MinecontrollersBlocks"}),
             Map.entry("MobEffectInstanceAccessor", new String[]{
                     "com.lothrazar.library.util.EntityUtil"}),
-            Map.entry("MovingElevatorsCabinCLCompat", new String[]{
-                    "com.supermartijn642.movingelevators.elevator.ElevatorCabinLevel",
-                    "me.erykczy.colorfullighting.api.CLWrapperAttachments",
-                    "me.erykczy.colorfullighting.common.ColoredLightEngine"}),
             Map.entry("RecipeManagerAccessor", new String[]{
                     "net.darkhax.botanypots.BotanyPotHelper"}),
             Map.entry("RecipeManagerConditionContextAccessor", new String[]{
@@ -262,8 +256,6 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "com.cazsius.solcarrot.client.FoodItems"}),
             Map.entry("SplitModelHandlerAccessor", new String[]{
                     "com.immersiveconvergence.api.client.split.SplitModelHandler"}),
-            Map.entry("SolarCraftShaderLoadCrashFix", new String[]{
-                    "com.finderfeed.solarcraft.content.blocks.render.RuneEnergyPylonRenderer"}),
             Map.entry("VoltexCoverBakeFix", new String[]{
                     "com.jykito.industrialcore.client.ClientSetup",
                     "com.jykito.industrialcore.client.CoverModel",
@@ -279,7 +271,6 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void onLoad(String mixinPackage) {
-        this.mixinPackage = mixinPackage == null ? "" : mixinPackage;
         try {
             Ae2CraftingTreeMixinCompat.setResourceLoader(Thread.currentThread().getContextClassLoader());
             ModResourceLoader.capture(Thread.currentThread().getContextClassLoader());
@@ -722,29 +713,7 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public List<String> getMixins() {
-        try {
-            if (!this.mixinPackage.endsWith(".experimental")) {
-                return Collections.emptyList();
-            }
-            if (!MysticMixinConfig.allow("com.name.mysticmonstrosityfixes.mixin.experimental.blockatlas.EmbeddiumShaderPageMixin")) {
-                return Collections.emptyList();
-            }
-            if (!isClassPresent("me.jellysquid.mods.sodium.client.gl.shader.ShaderLoader")) {
-                LOGGER.warn("Embeddium/Sodium shader loader was not found; skipping experimental block atlas mixins");
-                return Collections.emptyList();
-            }
-            return List.of(
-                    "blockatlas.EmbeddiumBlockRendererPageMixin",
-                    "blockatlas.EmbeddiumChunkBindMixin",
-                    "blockatlas.EmbeddiumCompactVertexPageMixin",
-                    "blockatlas.EmbeddiumVanillaLikeVertexPageMixin",
-                    "blockatlas.EmbeddiumVanillaVertexFormatMixin",
-                    "blockatlas.EmbeddiumShaderPageMixin",
-                    "blockatlas.EmbeddiumShaderParserMixin");
-        } catch (Exception | LinkageError exception) {
-            LOGGER.warn("Could not determine optional experimental mixins; skipping them", exception);
-            return Collections.emptyList();
-        }
+        return Collections.emptyList();
     }
 
     @Override

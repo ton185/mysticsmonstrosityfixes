@@ -113,9 +113,6 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.atlasviewer_mip_levels",
                 "Let AtlasViewer's mip sliders go to each sprite's one-pixel mip level, including odd-sized sprites, and generate the missing mip levels on demand, releasing them when the slider returns to 0, the atlas is switched, or the screen is closed.",
                 "AtlasViewerMipLevelsFix", "AtlasTextureMipAccess", "AtlasMipUploadCleanupFix", "SpriteInfoScreenMipExportFix");
-        fix("mixin.fixes.atmosphere_shader_compile",
-                "Rename Let There Be Atmosphere's reserved GLSL word \"packed\" so its sky shaders compile under EmberLens.",
-                "AtmosphereShaderCompileFix");
         fix("mixin.fixes.bielgg_broken_script_recursion",
                 "Stop BielGG's Spells from stack-overflowing when a projectile's owner chain loops back on itself.",
                 "BielGGBrokenScriptRecursionFix");
@@ -194,9 +191,6 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.minecontrollers_skull_register",
                 "Stop Minecontrollers from logging a skull-registration error for every unrelated field on the skull block entity.",
                 "MinecontrollersSkullRegisterFix");
-        fix("mixin.fixes.moving_elevators_cabin_cl",
-                "Point Moving Elevators' cabin level at the real world so Colorful Lighting can light it.",
-                "MovingElevatorsCabinCLCompat");
         fix("mixin.fixes.remove_all_effects_cme",
                 "Remove effects from a snapshot so effect listeners can add or remove effects without a concurrent modification crash.",
                 "LivingEntityRemoveAllEffectsCMEFix");
@@ -221,22 +215,12 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.sol_carrot_foods_null",
                 "Fix a crash in Spice of Life: Carrot Edition when the food blacklist list is null.",
                 "SoLCarrotFoodsNullFix");
-        fix("mixin.fixes.solar_craft_shader_load_crash",
-                "Fix a crash in Solar Craft when loading shaders with zero window dimensions.",
-                "SolarCraftShaderLoadCrashFix");
         fix("mixin.fixes.tetra_legacy_improvement_tooltip",
                 "Restore Tetra's three-argument getImprovementTooltip for TetraModify Core and other addons built against older Tetra versions, so hovering a modular item does not crash on Tetra 6.15+.",
                 "TetraLegacyImprovementTooltipFix");
         fix("mixin.fixes.vram_debug_line",
                 "Add a VRAM usage line below the heap allocation lines on the F3 debug screen. The line is omitted when no VRAM source works.",
                 "DebugScreenVramLineFix");
-
-        option("mixin.experimental", "mixin.experimental.enabled", false,
-                "Master switch for experimental mixins.");
-        option("mixin.experimental.bootcache", "mixin.experimental.bootcache", true,
-                "Cache boot-time reads of text and JSON from mod jars and resource packs.");
-        option("mixin.experimental.blockatlas", "mixin.experimental.blockatlas", true,
-                "Split the block texture atlas into pages and keep block, item, and GUI shaders sampling the right texture.");
 
         option("mixin.tweaks", "mixin.tweaks.enabled", false,
                 "Master switch for tweaks.");
@@ -279,8 +263,8 @@ public final class MysticMixinConfig {
                 LOGGER.info("Migrated mixin options from {} to {}; the old file can be removed", legacy, file);
             }
         }
-        LOGGER.info("Mixin options loaded from {} (experimental={}, tweaks={})",
-                file, OPTIONS.get("mixin.experimental"), OPTIONS.get("mixin.tweaks"));
+        LOGGER.info("Mixin options loaded from {} (tweaks={})",
+                file, OPTIONS.get("mixin.tweaks"));
     }
 
     /**
@@ -337,15 +321,6 @@ public final class MysticMixinConfig {
         String key = MIXIN_KEYS.get(relative.substring(relative.lastIndexOf('.') + 1));
         if (key != null) {
             return key;
-        }
-        if (relative.startsWith("experimental.bootcache.")) {
-            return "mixin.experimental.bootcache";
-        }
-        if (relative.startsWith("experimental.blockatlas.")) {
-            return "mixin.experimental.blockatlas";
-        }
-        if (relative.startsWith("experimental.")) {
-            return "mixin.experimental";
         }
         if (relative.startsWith("tweaks.")) {
             return "mixin.tweaks";
