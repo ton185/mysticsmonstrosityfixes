@@ -155,6 +155,9 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.ftb_library_null",
                 "Fix a crash in FTB Library's JEI integration when the JEI runtime is null.",
                 "FTBLibraryNullFix");
+        fix("mixin.fixes.recipe_picker_null_ingredient",
+                "Rebuild an ingredient's missing stacking ids from its items so recipe matching does not crash when a modded ingredient returns null.",
+                "RecipePickerNullIngredientFix");
         fix("mixin.fixes.mahou_tsukai_shader_double_close",
                 "Close Mahou Tsukai's clip-shader uniform buffers once instead of double-freeing them.",
                 "MahouTsukaiShaderDoubleCloseFix");

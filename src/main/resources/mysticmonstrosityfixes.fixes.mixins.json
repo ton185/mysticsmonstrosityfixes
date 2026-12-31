@@ -54,6 +54,7 @@
     "LodestoneMixin",
     "MixinSoulslikeWeaponryLoadCheck",
     "RecipeManagerAccessor",
+    "RecipePickerNullIngredientFix",
     "RecipeManagerConditionContextAccessor"
   ],
   "client": [
