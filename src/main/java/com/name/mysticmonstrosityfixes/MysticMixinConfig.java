@@ -222,7 +222,7 @@ public final class MysticMixinConfig {
                 "Restore Tetra's three-argument getImprovementTooltip for TetraModify Core and other addons built against older Tetra versions, so hovering a modular item does not crash on Tetra 6.15+.",
                 "TetraLegacyImprovementTooltipFix");
         fix("mixin.fixes.vram_debug_line",
-                "Add a VRAM usage line below the heap allocation lines on the F3 debug screen. The line is omitted when no VRAM source works.",
+                "Add a VRAM usage line and a total process memory line below it on the F3 debug screen. The total includes heap, off-heap, native and paged memory for the whole Java process. Each line is omitted when its source cannot read the values.",
                 "DebugScreenVramLineFix");
 
         option("mixin.tweaks", "mixin.tweaks.enabled", false,
