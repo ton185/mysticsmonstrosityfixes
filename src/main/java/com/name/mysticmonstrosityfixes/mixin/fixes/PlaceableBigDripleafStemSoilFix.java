@@ -27,7 +27,7 @@ public class PlaceableBigDripleafStemSoilFix {
         if (!PlaceableBridge.loaded() || PlaceableBridge.shouldSkip(state, level)) {
             return;
         }
-        if (PlaceableBridge.isValidFloor(level, pos)) {
+        if (PlaceableBridge.isValidFloor(state, level, pos)) {
             ci.setReturnValue(true);
         }
     }

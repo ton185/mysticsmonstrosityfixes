@@ -197,6 +197,9 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.remove_all_effects_cme",
                 "Remove effects from a snapshot so effect listeners can add or remove effects without a concurrent modification crash.",
                 "LivingEntityRemoveAllEffectsCMEFix");
+        fix("mixin.fixes.placeable_azalea_growth",
+                "Keep Placeable Plants from crashing on startup and leave an azalea undecorated when it only survives on an additional placement support.",
+                "PlaceableAzaleaGrowthFix");
         fix("mixin.fixes.placeable_bamboo_soil",
                 "Keep Placeable Plants from crashing on startup and apply its soil rule to bamboo.",
                 "PlaceableBambooSoilFix");

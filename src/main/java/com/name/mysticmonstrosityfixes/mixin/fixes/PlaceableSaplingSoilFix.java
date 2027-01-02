@@ -3,9 +3,7 @@ package com.name.mysticmonstrosityfixes.mixin.fixes;
 import com.name.mysticmonstrosityfixes.placeable.PlaceableBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,8 +30,7 @@ public class PlaceableSaplingSoilFix {
         if (!PlaceableBridge.loaded()) {
             return;
         }
-        BlockState floor = level.getBlockState(pos.below());
-        if (!floor.is(BlockTags.DIRT) && !floor.is(Blocks.FARMLAND)) {
+        if (!PlaceableBridge.canGrowSapling(state, level, pos)) {
             ci.cancel();
         }
     }

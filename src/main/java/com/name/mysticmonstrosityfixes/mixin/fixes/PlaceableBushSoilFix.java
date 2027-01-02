@@ -33,11 +33,12 @@ public class PlaceableBushSoilFix {
         }
         Object self = this;
         if (self instanceof CropBlock || self instanceof NetherWartBlock || self instanceof SweetBerryBushBlock || self instanceof SaplingBlock) {
-            if (!PlaceableBridge.isAdditionalPlant(state)) {
+            if ((self instanceof SaplingBlock && PlaceableBridge.isSaplingGrowthCheck(state))
+                    || !PlaceableBridge.isAdditionalPlant(state)) {
                 return;
             }
         }
-        if (PlaceableBridge.isValidFloor(level, pos)) {
+        if (PlaceableBridge.isValidFloor(state, level, pos)) {
             ci.setReturnValue(true);
         }
     }

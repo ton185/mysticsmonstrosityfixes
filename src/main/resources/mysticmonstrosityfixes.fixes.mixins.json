@@ -38,6 +38,7 @@
     "LivingEntityRemoveAllEffectsCMEFix",
     "MinecontrollersSkullRegisterFix",
     "MobEffectInstanceAccessor",
+    "PlaceableAzaleaGrowthFix",
     "PlaceableBambooSoilFix",
     "PlaceableBigDripleafSoilFix",
     "PlaceableBigDripleafStemSoilFix",

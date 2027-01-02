@@ -31,7 +31,7 @@ public class PlaceableDeadBushSoilFix {
         if (PlaceableBridge.shouldSkip(state, level)) {
             return;
         }
-        if (PlaceableBridge.isValidFloor(floor, level, pos)) {
+        if (PlaceableBridge.isValidFloor(state, floor, level, pos)) {
             ci.setReturnValue(true);
         }
     }
