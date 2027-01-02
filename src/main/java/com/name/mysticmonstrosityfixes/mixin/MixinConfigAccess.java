@@ -10,7 +10,9 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reaches into Mixin's prepared configuration so a compatibility fix can inspect or adjust the
@@ -20,6 +22,8 @@ import java.util.Set;
 public final class MixinConfigAccess {
 
     private static final String MIXIN_CONFIG_SUFFIX = ".MixinConfig";
+    private static final Map<Class<?>, Map<String, Optional<Field>>> FIELD_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Map<String, Optional<Method>>> METHOD_CACHE = new ConcurrentHashMap<>();
 
     private MixinConfigAccess() {
     }
@@ -73,6 +77,30 @@ public final class MixinConfigAccess {
             }
             configs.add(config);
         }
+    }
+
+    /**
+     * Returns every mixin already selected for this environment. At the point plugins receive
+     * {@code acceptTargets}, all configs have been prepared and their selected mixins overflowed
+     * from {@code pendingMixins} into {@code mixins}, so this is a direct walk of those lists.
+     */
+    public static synchronized List<Object> allMixins() {
+        List<Object> mixins = new ArrayList<>();
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Object config : configs()) {
+            for (String fieldName : List.of("mixins", "pendingMixins")) {
+                Object value = field(config, fieldName);
+                if (!(value instanceof Iterable<?> iterable)) {
+                    continue;
+                }
+                for (Object info : iterable) {
+                    if (info != null && seen.add(info)) {
+                        mixins.add(info);
+                    }
+                }
+            }
+        }
+        return mixins;
     }
 
     public static synchronized Object findMixin(String className) {
@@ -250,22 +278,6 @@ public final class MixinConfigAccess {
         } catch (Throwable ignored) {
         }
         return null;
-    }
-
-    public static synchronized boolean reloadMixin(Object mixinInfo, ClassNode patched) {
-        try {
-            for (Method method : mixinInfo.getClass().getDeclaredMethods()) {
-                if (method.getName().equals("reloadMixin")
-                        && method.getParameterCount() == 1
-                        && method.getParameterTypes()[0] == ClassNode.class) {
-                    method.setAccessible(true);
-                    method.invoke(mixinInfo, patched);
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
     }
 
     /**
@@ -446,7 +458,6 @@ public final class MixinConfigAccess {
         try {
             Method method = findMethod(target.getClass(), name, 0);
             if (method != null) {
-                method.setAccessible(true);
                 return method.invoke(target);
             }
         } catch (Throwable ignored) {
@@ -455,14 +466,25 @@ public final class MixinConfigAccess {
     }
 
     private static Method findMethod(Class<?> type, String name, int parameters) {
+        Map<String, Optional<Method>> methods = METHOD_CACHE.computeIfAbsent(type, key -> new ConcurrentHashMap<>());
+        String key = name + "#" + parameters;
+        return methods.computeIfAbsent(key, ignored -> resolveMethod(type, name, parameters)).orElse(null);
+    }
+
+    private static Optional<Method> resolveMethod(Class<?> type, String name, int parameters) {
         for (Class<?> current = type; current != null; current = current.getSuperclass()) {
             for (Method method : current.getDeclaredMethods()) {
                 if (method.getName().equals(name) && method.getParameterCount() == parameters) {
-                    return method;
+                    try {
+                        method.setAccessible(true);
+                        return Optional.of(method);
+                    } catch (RuntimeException ignored) {
+                        return Optional.empty();
+                    }
                 }
             }
         }
-        return null;
+        return Optional.empty();
     }
 
     private static Object field(Object target, String name) {
@@ -472,7 +494,6 @@ public final class MixinConfigAccess {
         try {
             Field field = findField(target.getClass(), name);
             if (field != null) {
-                field.setAccessible(true);
                 return field.get(target);
             }
         } catch (Throwable ignored) {
@@ -484,7 +505,6 @@ public final class MixinConfigAccess {
         try {
             Field field = findField(type, name);
             if (field != null) {
-                field.setAccessible(true);
                 return field.get(null);
             }
         } catch (Throwable ignored) {
@@ -493,14 +513,21 @@ public final class MixinConfigAccess {
     }
 
     private static Field findField(Class<?> type, String name) {
+        Map<String, Optional<Field>> fields = FIELD_CACHE.computeIfAbsent(type, key -> new ConcurrentHashMap<>());
+        return fields.computeIfAbsent(name, key -> resolveField(type, key)).orElse(null);
+    }
+
+    private static Optional<Field> resolveField(Class<?> type, String name) {
         for (Class<?> current = type; current != null; current = current.getSuperclass()) {
             try {
                 Field field = current.getDeclaredField(name);
                 field.setAccessible(true);
-                return field;
+                return Optional.of(field);
             } catch (NoSuchFieldException ignored) {
+            } catch (RuntimeException ignored) {
+                return Optional.empty();
             }
         }
-        return null;
+        return Optional.empty();
     }
 }

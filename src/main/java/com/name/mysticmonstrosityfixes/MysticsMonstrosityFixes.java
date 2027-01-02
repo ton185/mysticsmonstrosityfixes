@@ -4,6 +4,9 @@ import com.name.mysticmonstrosityfixes.ae2.Ae2CraftingTreeMixinCompat;
 import com.name.mysticmonstrosityfixes.ae2.ExtendedAePlusAcoCompat;
 import com.name.mysticmonstrosityfixes.atlasviewer.AtlasViewerMipScreenEvents;
 import com.name.mysticmonstrosityfixes.itemcollectors.ItemCollectorsInstantPickupFix;
+import com.name.mysticmonstrosityfixes.mixincompat.ApprenticeCodexGoetyIronCompat;
+import com.name.mysticmonstrosityfixes.mixincompat.HexaliaMarrelicsRenderCompat;
+import com.name.mysticmonstrosityfixes.mixincompat.SpiralAbyssMarrelicsHealthCompat;
 import com.name.mysticmonstrosityfixes.tweaks.EnchantmentLevelBreakAnvilMixinTweak;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
@@ -27,6 +30,9 @@ public class MysticsMonstrosityFixes {
         Ae2CraftingTreeMixinCompat.installIfEnabled();
         ExtendedAePlusAcoCompat.installIfEnabled();
         EnchantmentLevelBreakAnvilMixinTweak.installIfEnabled();
+        ApprenticeCodexGoetyIronCompat.installIfEnabled();
+        SpiralAbyssMarrelicsHealthCompat.installIfEnabled();
+        HexaliaMarrelicsRenderCompat.installIfEnabled();
         if (ModList.get().isLoaded("itemcollectors")
                 && MysticMixinConfig.allow("com.name.mysticmonstrosityfixes.mixin.fixes.ItemCollectorBlockEntityMixin")) {
             MinecraftForge.EVENT_BUS.register(ItemCollectorsInstantPickupFix.class);
@@ -41,11 +47,17 @@ public class MysticsMonstrosityFixes {
         Ae2CraftingTreeMixinCompat.installIfEnabled();
         ExtendedAePlusAcoCompat.installIfEnabled();
         EnchantmentLevelBreakAnvilMixinTweak.installIfEnabled();
+        ApprenticeCodexGoetyIronCompat.installIfEnabled();
+        SpiralAbyssMarrelicsHealthCompat.installIfEnabled();
+        HexaliaMarrelicsRenderCompat.installIfEnabled();
     }
 
     private void loadComplete(FMLLoadCompleteEvent event) {
         Ae2CraftingTreeMixinCompat.installIfEnabled();
         ExtendedAePlusAcoCompat.installIfEnabled();
         EnchantmentLevelBreakAnvilMixinTweak.installIfEnabled();
+        ApprenticeCodexGoetyIronCompat.installIfEnabled();
+        SpiralAbyssMarrelicsHealthCompat.installIfEnabled();
+        HexaliaMarrelicsRenderCompat.installIfEnabled();
     }
 }

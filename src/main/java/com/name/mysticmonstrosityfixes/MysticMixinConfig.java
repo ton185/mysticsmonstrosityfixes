@@ -131,6 +131,9 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.dimension_id",
                 "Give Applied Energistics 2's spatial storage dimension an Immersive Portals dimension id when the id record is missing it.",
                 "DimensionIdManagementMixin", "DimensionIdRecordAccessor");
+        fix("mixin.fixes.ebwizardry_enchantability_recursion",
+                "Stop EBWizardry's enchantability check from overflowing the stack when item stack construction or max-stack lookups gather capabilities reentrantly, such as Avaritia Integration's SlashBlade or Occultism's FamiliarRingItem. Reentrant default-stack and enchantability lookups bail out with an empty stack or false, while normal lookups run unchanged.",
+                "WizardryEnchantabilityRecursionFix");
         fix("mixin.fixes.everlasting_abilities_attributes",
                 "Apply Everlasting Abilities attribute bonuses permanently on level changes instead of reapplying them every tick.",
                 "EverlastingAbilitiesAttributeFix");
@@ -218,12 +221,29 @@ public final class MysticMixinConfig {
         fix("mixin.fixes.placeable_sapling_soil",
                 "Keep Placeable Plants from crashing on startup and apply its soil rule to saplings.",
                 "PlaceableSaplingSoilFix");
+        fix("mixin.fixes.shutterup_pick_open_leaves",
+                "Keep ShutterUp's open-shutter picking working when its mixin cannot find the mapped Entity.pick method, preventing a client startup crash.",
+                "ShutterUpPickFix");
+        fix("mixin.fixes.hexalia_marrelics_veil_render",
+                "Keep Hexalia's veil transparency and MAR Relics' shadow rendering working together by combining their duplicate LivingEntityRenderer redirects.",
+                "HexaliaMarrelicsVeilRenderFix");
+        fix("mixin.fixes.spiral_abyss_marrelics_health_range",
+                "Keep Spiral Abyss wave health scaling and MAR Relics shackle health range working together by combining their duplicate health-range redirects.",
+                "SpiralAbyssMarrelicsHealthFix");
+        fix("mixin.fixes.apprentice_codex_goety_iron_conflict",
+                "Keep Apprentice Codex cooldown bypasses and Goety Iron arcane casts working together on Irons Spellbooks by combining their duplicate redirects.",
+                "ApprenticeCodexGoetyCooldownFix", "ApprenticeCodexGoetyMagicManagerFix");
+        fix("mixin.fixes.modifyarg_unique_index",
+                "Let single-argument ModifyArg handlers whose modified type appears exactly once in the target call find that argument by type, so another mod redirecting the call cannot shift a fixed index onto the receiver or another argument.");
         fix("mixin.fixes.sol_carrot_foods_null",
                 "Fix a crash in Spice of Life: Carrot Edition when the food blacklist list is null.",
                 "SoLCarrotFoodsNullFix");
         fix("mixin.fixes.tetra_legacy_improvement_tooltip",
                 "Restore Tetra's three-argument getImprovementTooltip for TetraModify Core and other addons built against older Tetra versions, so hovering a modular item does not crash on Tetra 6.15+.",
                 "TetraLegacyImprovementTooltipFix");
+        fix("mixin.fixes.fastevents_holder_collision",
+                "Separate FastEvents event-dispatch holder fields that different Mixin handlers share after their classes merge, so one handler's event is not dispatched to another event type's listener list (including TACZ and SimpleBedrockModel bob events on GameRenderer).",
+                "FastEventsHolderCollisionFix");
         fix("mixin.fixes.vram_debug_line",
                 "Add a VRAM usage line and a total process memory line below it on the F3 debug screen. The total includes heap, off-heap, native and paged memory for the whole Java process. Each line is omitted when its source cannot read the values.",
                 "DebugScreenVramLineFix");

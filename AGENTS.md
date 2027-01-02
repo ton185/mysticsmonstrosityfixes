@@ -55,6 +55,43 @@ Main source layout:
 - Prefer targeting vanilla or mod members by their official names so the annotation processor can remap the
   selectors. Do not use names from SRG or another mapping set in new fixes.
 
+### Redirect clashes
+
+- For a known `@Redirect` clash, declare the partner mixins and the redirect predicate with
+  `mixincompat/RedirectClashFix` instead of duplicating startup plumbing:
+
+  ```java
+  RedirectClashFix.builder(OPTION, "ModA/ModB feature")
+          .participant("ModA", MOD_A_MIXIN, MOD_A_CONFIG, Compat::matchesRedirect)
+          .participant("ModB", MOD_B_MIXIN, MOD_B_CONFIG, Compat::matchesRedirect)
+          .build();
+  ```
+
+  The helper owns option checks, mixin lookup/retry and synchronization state, missing
+  `MixinInfo`/class handling, annotation detaching, and error containment. It checks only the
+  named participant classes and their named mixin configs; do not add global mixin scans or log
+  routine success. Startups that need custom fallback behavior can use the lower-level
+  `mixincompat/RedirectConflictSupport` helpers directly.
+- Keep the combined behavior in a separate runtime helper loaded only from the applied bridge mixin,
+  and keep the startup compat class free of game and mod type references. Gate the bridge mixin in
+  the plugin with `isConflictPresent()`, and call the compat class's `installIfEnabled()` from
+  `acceptTargets`. Bridge mixins should use priority `1_000_000`, `require = 0`, and `expect = 0`.
+
+### Robustness
+
+- Every fix must be robust and crash-proof itself. Assume the target mod, mixin, class, or member may be
+  absent, renamed, reobfuscated, or changed in a newer version. Detect that at runtime and skip the fix
+  cleanly with a debug or warning log instead of throwing during startup or gameplay.
+- Optional injections should use `require = 0`/`expect = 0` (or equivalent) with plugin validation so a
+  changed selector leaves the fix unapplied rather than failing the game. Guard reflection and
+  `MethodHandle` lookups and calls, and fall back to vanilla behavior when an expected helper is missing.
+- When a fix disqualifies or detaches another mod's mixin, verify the expected selector is actually
+  present and leave unrelated injectors intact. If the partner's mixin no longer matches, skip the bridge
+  rather than blind-removing behavior.
+- Keep startup detection helpers free of game and mod type references. Load the Minecraft-aware runtime
+  half only from an applied mixin; probing while Mixin selects configs must not resolve target classes
+  early.
+
 ### Checklist for a new fix
 
 1. Add the mixin class under `mixin/fixes` (or `mixin/tweaks` for an opt-in change), with a clear `...Fix` or
@@ -71,6 +108,11 @@ Main source layout:
 ## Build and verification
 
 - Run `./gradlew build` from the repository root (`./gradlew.bat build` on Windows without a POSIX shell).
+- Do not add explicit sandbox escalation arguments (`sandbox_permissions` or `justification`) to Gradle
+  commands. If the host has a tool allowlist for Gradle, use the standard command shape (for example
+  `./gradlew.bat build --console=plain --offline`) and let the allowlist inject its own one-shot
+  escalation. Caller-supplied escalation fields cannot be auto-approved and force a manual prompt. Do not
+  change the session's sandbox or approval policy to avoid prompts.
 - There is no test source set. Compilation and packaging are the main automated checks. Use `runClient` and
   `runServer` for manual smoke tests when relevant; their working directory is the ignored `run/` directory.
 - After changing injections, verify the generated jar and its mixin refmap. Minecraft member selectors must

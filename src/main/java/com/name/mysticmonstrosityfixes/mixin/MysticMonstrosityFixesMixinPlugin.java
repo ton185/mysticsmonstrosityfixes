@@ -6,6 +6,12 @@ import com.name.mysticmonstrosityfixes.ae2.AcoCompat;
 import com.name.mysticmonstrosityfixes.ae2.Ae2CraftingTreeMixinCompat;
 import com.name.mysticmonstrosityfixes.ae2.ExtendedAePlusAcoCompat;
 import com.name.mysticmonstrosityfixes.ae2.ModResourceLoader;
+import com.name.mysticmonstrosityfixes.mixincompat.ApprenticeCodexGoetyIronCompat;
+import com.name.mysticmonstrosityfixes.mixincompat.FastEventsHolderCollisionSupport;
+import com.name.mysticmonstrosityfixes.mixincompat.HexaliaMarrelicsRenderCompat;
+import com.name.mysticmonstrosityfixes.mixincompat.ModifyArgIndexCompat;
+import com.name.mysticmonstrosityfixes.mixincompat.RedirectConflictSupport;
+import com.name.mysticmonstrosityfixes.mixincompat.SpiralAbyssMarrelicsHealthCompat;
 import com.name.mysticmonstrosityfixes.tweaks.EnchantmentLevelBreakAnvilMixinTweak;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
@@ -81,6 +87,7 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
     private static final String TETRA_IMODULAR_ITEM = "se.mickelus.tetra.items.modular.IModularItem";
     private static final String TETRA_MODIFY_WRAPPER = "net.tetra.modify.wrapper.IModularItemWrapper";
     private static final String TETRA_LEGACY_TOOLTIP_DESC = "(Ljava/lang/String;IZ)Ljava/lang/String;";
+    private static final String FASTEVENTS_HOLDER_COLLISION_FIX = "mixin.fixes.fastevents_holder_collision";
     private static final String TETRA_STACK_TOOLTIP_DESC =
             "(Ljava/lang/String;ILnet/minecraft/world/item/ItemStack;Z)Ljava/lang/String;";
 
@@ -252,6 +259,9 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "io.redspace.ironsspellbooks.item.Scroll",
                     "io.redspace.ironsspellbooks.api.spells.ISpellContainer",
                     "org.merlin204.scrolltip.mixin.ScrollMixin"}),
+            Map.entry("ShutterUpPickFix", new String[]{
+                    "com.evandev.shutterup.block.ShutterBlock",
+                    "com.evandev.shutterup.mixin.EntityPickShutterMixin"}),
             Map.entry("SoLCarrotFoodsNullFix", new String[]{
                     "com.cazsius.solcarrot.client.FoodItems"}),
             Map.entry("SplitModelHandlerAccessor", new String[]{
@@ -266,13 +276,21 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                     "com.jykito.industrialcore.client.GlassCtmModel",
                     "com.jykito.industrialcore.block.custom.cover.Covers"}),
             Map.entry("SpeciesAccessor", new String[]{
-                    "com.ferreusveritas.dynamictrees.tree.species.Species"})
+                    "com.ferreusveritas.dynamictrees.tree.species.Species"}),
+            Map.entry("ApprenticeCodexGoetyCooldownFix", new String[]{
+                    "io.redspace.ironsspellbooks.api.spells.AbstractSpell",
+                    "io.redspace.ironsspellbooks.capabilities.magic.PlayerCooldowns"}),
+            Map.entry("ApprenticeCodexGoetyMagicManagerFix", new String[]{
+                    "io.redspace.ironsspellbooks.capabilities.magic.MagicManager",
+                    "io.redspace.ironsspellbooks.api.magic.MagicData"}),
+            Map.entry("WizardryEnchantabilityRecursionFix", new String[]{
+                    "com.binaris.wizardry.api.content.util.RegistryUtils"})
     );
 
     @Override
     public void onLoad(String mixinPackage) {
         try {
-            Ae2CraftingTreeMixinCompat.setResourceLoader(Thread.currentThread().getContextClassLoader());
+            RedirectConflictSupport.setResourceLoader(Thread.currentThread().getContextClassLoader());
             ModResourceLoader.capture(Thread.currentThread().getContextClassLoader());
             MysticMixinConfig.load();
         } catch (Exception | LinkageError exception) {
@@ -302,6 +320,22 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
                 return false;
             }
             if (EXTENDEDAE_ACO_MIXINS.contains(mixinName) && !ExtendedAePlusAcoCompat.shouldRepair()) {
+                return false;
+            }
+            if ("SpiralAbyssMarrelicsHealthFix".equals(mixinName)
+                    && !SpiralAbyssMarrelicsHealthCompat.isConflictPresent()) {
+                return false;
+            }
+            if ("HexaliaMarrelicsVeilRenderFix".equals(mixinName)
+                    && !HexaliaMarrelicsRenderCompat.isConflictPresent()) {
+                return false;
+            }
+            if ("ApprenticeCodexGoetyCooldownFix".equals(mixinName)
+                    && !ApprenticeCodexGoetyIronCompat.isCooldownConflictPresent()) {
+                return false;
+            }
+            if ("ApprenticeCodexGoetyMagicManagerFix".equals(mixinName)
+                    && !ApprenticeCodexGoetyIronCompat.isMagicManagerConflictPresent()) {
                 return false;
             }
 
@@ -696,11 +730,15 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
         try {
-            Ae2CraftingTreeMixinCompat.setResourceLoader(Thread.currentThread().getContextClassLoader());
+            RedirectConflictSupport.setResourceLoader(Thread.currentThread().getContextClassLoader());
             ModResourceLoader.capture(Thread.currentThread().getContextClassLoader());
+            ModifyArgIndexCompat.installIfEnabled();
             Ae2CraftingTreeMixinCompat.installIfEnabled();
             ExtendedAePlusAcoCompat.installIfEnabled();
             EnchantmentLevelBreakAnvilMixinTweak.installIfEnabled();
+            ApprenticeCodexGoetyIronCompat.installIfEnabled();
+            SpiralAbyssMarrelicsHealthCompat.installIfEnabled();
+            HexaliaMarrelicsRenderCompat.installIfEnabled();
         } catch (Exception | LinkageError exception) {
             LOGGER.warn("Could not install early mixin compatibility tweaks", exception);
         }
@@ -731,6 +769,17 @@ public class MysticMonstrosityFixesMixinPlugin implements IMixinConfigPlugin {
     public void postApply(String targetClassName, ClassNode targetClass,
                           String mixinClassName, IMixinInfo mixinInfo) {
         warnAboutFailedInjectors(targetClassName, targetClass, mixinClassName);
+        try {
+            if (!MysticMixinConfig.isEnabled(FASTEVENTS_HOLDER_COLLISION_FIX)) {
+                return;
+            }
+            final int splitCount = FastEventsHolderCollisionSupport.repair(targetClass);
+            if (splitCount > 0) {
+                LOGGER.info("Separated {} shared FastEvents holder field(s) on {}", splitCount, targetClassName);
+            }
+        } catch (Exception | LinkageError exception) {
+            LOGGER.warn("Could not separate shared FastEvents holders on {}", targetClassName, exception);
+        }
     }
 
     /**
